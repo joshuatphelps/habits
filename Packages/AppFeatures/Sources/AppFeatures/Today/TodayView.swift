@@ -1,0 +1,249 @@
+import Combine
+import DesignSystem
+import HabitCore
+import HabitStore
+import SwiftData
+import SwiftUI
+
+/// The main screen: today's score, then habits grouped into collapsible sections.
+public struct TodayView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
+
+    @Query(sort: \HabitGroup.sortOrder) private var groups: [HabitGroup]
+    @Query(filter: #Predicate<Habit> { $0.archivedDayRaw == nil }, sort: \Habit.sortOrder)
+    private var habits: [Habit]
+
+    @AppStorage(SettingsKeys.dayStartHour) private var dayStartHour = 0
+    @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
+    @AppStorage(SettingsKeys.hideUnscheduled) private var hideUnscheduled = false
+
+    @State private var now = Date.now
+    @State private var undo = UndoCenter()
+    @State private var sheet: TodaySheet?
+
+    public init() {}
+
+    private var day: DayContext {
+        DayContext(now: now, dayStartHour: dayStartHour, firstWeekdayRaw: firstWeekdayRaw)
+    }
+
+    private var actions: HabitActions { HabitActions(context: context) }
+
+    public var body: some View {
+        let day = self.day
+        let records = Dictionary(uniqueKeysWithValues: habits.map { ($0.persistentModelID, $0.record()) })
+
+        NavigationStack {
+            List {
+                scoreSection(day: day, records: Array(records.values))
+                ForEach(groups) { group in
+                    groupSection(group, day: day, records: records)
+                }
+                ungroupedSection(day: day, records: records)
+            }
+            .listStyle(.insetGrouped)
+            .overlay {
+                if habits.isEmpty { emptyState }
+            }
+            .navigationTitle("Today")
+            .navigationDestination(for: Habit.self) { habit in
+                HabitDetailView(habit: habit, day: day)
+            }
+            .toolbar { toolbar }
+            .sheet(item: $sheet) { sheet in
+                sheetContent(sheet, day: day)
+            }
+            .safeAreaInset(edge: .bottom) {
+                if let token = undo.current {
+                    UndoToast(message: token.message) { withAnimation { undo.undo() } }
+                        .id(token.id)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: undo.current?.id)
+        }
+        .task { HabitSeeder.ensureDefaultDrinks(in: context) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { now = .now }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            now = .now
+        }
+    }
+
+    // MARK: Sections
+
+    private func scoreSection(day: DayContext, records: [HabitRecord]) -> some View {
+        let score = day.scores.score(on: day.today, habits: records, dayIsOver: false)
+        let caption: String
+        if let score, score.countedHabits > 0 {
+            caption = "\(score.completedHabits) of \(score.countedHabits) done"
+        } else {
+            caption = habits.isEmpty ? "Add a habit to get started" : "Nothing due today"
+        }
+        return Section {
+            ScoreHeader(score: score?.value, caption: caption)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        }
+    }
+
+    @ViewBuilder
+    private func groupSection(
+        _ group: HabitGroup, day: DayContext, records: [PersistentIdentifier: HabitRecord]
+    ) -> some View {
+        let items = visibleHabits(in: group, day: day, records: records)
+        let doneCount = items.filter { records[$0.persistentModelID]?.isCompleted(on: day.today) == true }.count
+        Section {
+            if !group.isCollapsed {
+                ForEach(items) { habit in
+                    row(habit, day: day, records: records)
+                }
+                .onMove { move(items, from: $0, to: $1) }
+            }
+        } header: {
+            GroupHeader(
+                title: group.name,
+                symbol: group.symbol,
+                tint: HabitTint(token: group.colorToken).color,
+                summary: items.isEmpty ? nil : "\(doneCount)/\(items.count)",
+                isCollapsed: group.isCollapsed
+            ) {
+                withAnimation {
+                    group.isCollapsed.toggle()
+                    actions.commit()
+                }
+            }
+            .contextMenu {
+                Button("Edit Group", systemImage: "pencil") { sheet = .editGroup(group) }
+                Button("Delete Group", systemImage: "trash", role: .destructive) {
+                    actions.deleteGroup(group)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func ungroupedSection(day: DayContext, records: [PersistentIdentifier: HabitRecord]) -> some View {
+        let items = visibleHabits(in: nil, day: day, records: records)
+        if !items.isEmpty {
+            Section {
+                ForEach(items) { habit in
+                    row(habit, day: day, records: records)
+                }
+                .onMove { move(items, from: $0, to: $1) }
+            } header: {
+                if !groups.isEmpty { Text("Other") }
+            }
+        }
+    }
+
+    private func row(
+        _ habit: Habit, day: DayContext, records: [PersistentIdentifier: HabitRecord]
+    ) -> some View {
+        let record = records[habit.persistentModelID] ?? habit.record()
+        return NavigationLink(value: habit) {
+            HabitRow(
+                habit: habit,
+                record: record,
+                day: day,
+                onToggle: { undo.show(actions.toggle(habit, on: day.today)) },
+                onAdd: { undo.show(actions.add(habit.quickAddAmount, to: habit, on: day.today)) })
+        }
+        .swipeActions(edge: .trailing) {
+            Button("Archive", systemImage: "archivebox") {
+                undo.show(actions.archive(habit, on: day.today))
+            }
+            .tint(.gray)
+            Button("Edit", systemImage: "pencil") { sheet = .editHabit(habit) }
+                .tint(.blue)
+        }
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No Habits Yet", systemImage: "checklist")
+        } description: {
+            Text("Add the habits you want to build. Group them, and complete each with one tap.")
+        } actions: {
+            Button("Add Habit") { sheet = .newHabit }
+                .buttonStyle(.borderedProminent)
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            EditButton()
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button("New Habit", systemImage: "plus") { sheet = .newHabit }
+                Button("New Group", systemImage: "folder.badge.plus") { sheet = .newGroup }
+                Divider()
+                Toggle("Hide Habits Not Due Today", systemImage: "eye.slash", isOn: $hideUnscheduled)
+                Button("Settings", systemImage: "gearshape") { sheet = .settings }
+            } label: {
+                Label("Add", systemImage: "plus")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: TodaySheet, day: DayContext) -> some View {
+        switch sheet {
+        case .newHabit:
+            HabitEditorView(habit: nil, today: day.today, groups: groups)
+        case .editHabit(let habit):
+            HabitEditorView(habit: habit, today: day.today, groups: groups)
+        case .newGroup:
+            GroupEditorView(group: nil)
+        case .editGroup(let group):
+            GroupEditorView(group: group)
+        case .settings:
+            SettingsView()
+        }
+    }
+
+    // MARK: Helpers
+
+    private func visibleHabits(
+        in group: HabitGroup?, day: DayContext, records: [PersistentIdentifier: HabitRecord]
+    ) -> [Habit] {
+        habits.filter { habit in
+            guard habit.group == group else { return false }
+            guard hideUnscheduled, let record = records[habit.persistentModelID] else { return true }
+            return day.schedule.isScheduled(record, on: day.today) || record.isCompleted(on: day.today)
+        }
+    }
+
+    private func move(_ items: [Habit], from source: IndexSet, to destination: Int) {
+        var reordered = items
+        reordered.move(fromOffsets: source, toOffset: destination)
+        actions.setOrder(reordered)
+    }
+}
+
+enum TodaySheet: Identifiable {
+    case newHabit
+    case editHabit(Habit)
+    case newGroup
+    case editGroup(HabitGroup)
+    case settings
+
+    var id: String {
+        switch self {
+        case .newHabit: return "newHabit"
+        case .editHabit(let habit): return "habit-\(habit.id)"
+        case .newGroup: return "newGroup"
+        case .editGroup(let group): return "group-\(group.id)"
+        case .settings: return "settings"
+        }
+    }
+}
+
+#Preview {
+    TodayView()
+        .modelContainer(PreviewData.container())
+}

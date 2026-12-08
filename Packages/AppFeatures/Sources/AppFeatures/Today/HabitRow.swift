@@ -1,0 +1,86 @@
+import DesignSystem
+import HabitCore
+import HabitStore
+import SwiftUI
+
+/// One habit in the Today list. Only the trailing control is a tap target;
+/// the rest of the row navigates to the habit's detail screen.
+struct HabitRow: View {
+    let habit: Habit
+    let record: HabitRecord
+    let day: DayContext
+    let onToggle: () -> Void
+    let onAdd: () -> Void
+
+    private var tint: Color { HabitTint(token: habit.colorToken).color }
+    private var isScheduledToday: Bool { day.schedule.isScheduled(record, on: day.today) }
+
+    var body: some View {
+        HabitRowContent(
+            symbol: habit.symbol,
+            title: habit.name,
+            subtitle: RowText.subtitle(habit: habit, record: record, day: day),
+            tint: tint,
+            isDimmed: !isScheduledToday && !record.isCompleted(on: day.today)
+        ) {
+            trailing
+        }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        switch habit.kind {
+        case .check:
+            CompletionButton(
+                isComplete: record.isCompleted(on: day.today),
+                tint: tint,
+                accessibilityLabel: "Complete \(habit.name)",
+                action: onToggle)
+        case .counter:
+            CounterButton(
+                progress: record.progress(on: day.today),
+                tint: tint,
+                accessibilityLabel: "Add \(habit.quickAddAmount.amountText) \(habit.unit) to \(habit.name)",
+                action: onAdd)
+        case .ring:
+            RingIndicator(
+                progress: record.values[day.today] == nil ? nil : record.progress(on: day.today),
+                tint: tint,
+                accessibilityLabel: "\(habit.ring?.title ?? "Activity") ring")
+        }
+    }
+}
+
+enum RowText {
+    static func subtitle(habit: Habit, record: HabitRecord, day: DayContext) -> String? {
+        var parts: [String] = []
+        let today = day.today
+
+        switch habit.kind {
+        case .check:
+            break
+        case .counter:
+            parts.append("\(record.value(on: today).amountText) of \(habit.target.amountText) \(habit.unit)")
+        case .ring:
+            // Filled in from HealthKit in phase 4.
+            if record.values[today] == nil {
+                parts.append("No data yet")
+            } else {
+                parts.append("\(Int((record.progress(on: today) * 100).rounded()))% of \(habit.ring?.title ?? "ring") goal")
+            }
+        }
+
+        if let week = day.schedule.weekProgress(record, weekContaining: today) {
+            parts.append("\(week.completed) of \(week.target) this week")
+        } else if !day.schedule.isScheduled(record, on: today) {
+            parts.append("Not today")
+        }
+
+        let streak = day.streaks.streak(for: record, asOf: today)
+        if streak.current >= 2 {
+            let unit = streak.unit == .days ? "day" : "week"
+            parts.append("\(streak.current)-\(unit) streak")
+        }
+
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}

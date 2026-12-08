@@ -85,7 +85,7 @@ HabitsWidgets/             (phase 7)
 ## Phased plan
 | Phase | Scope | Done when |
 |---|---|---|
-| 0 | Swift packages and sources written here. On your Mac: create the Xcode 26 app project in Xcode (a hand-written `.pbxproj` is fragile), add the local packages, set entitlements (HealthKit, App Group, iCloud/CloudKit container), swift-format, README | App launches to an empty list on device |
+| 0 | Swift packages and sources written here. The Xcode project is generated from `project.yml` with XcodeGen on your Mac; entitlements (HealthKit, App Group, iCloud/CloudKit container), swift-format, README | App launches to an empty list on device |
 | 1 | Models, Today list grouped by `HabitGroup`, one-tap check, add/edit/archive/reorder habits and groups, undo | Daily check habits usable end to end |
 | 2 | Schedule engine plus N-per-week UI ("2/3 this week"), day-boundary setting, editing past days | Engine unit tests pass |
 | 3 | Counter habits, drink types, quick-add plus drink/amount sheet, HealthKit write and delete (water, caffeine) | Drinks show in the Health app and deletes sync |

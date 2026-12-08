@@ -1,0 +1,363 @@
+import DesignSystem
+import HabitCore
+import HabitStore
+import SwiftData
+import SwiftUI
+
+/// Edits are made on a draft and applied on Save, so Cancel discards them.
+struct HabitDraft {
+    var name = ""
+    var symbol = "checkmark"
+    var tint: HabitTint = .blue
+    var kind: HabitKind = .check
+    var target: Double
+    var unit: String
+    var quickAdd: Double
+    var ring: ActivityRing = .move
+    var scheduleKind: ScheduleKind = .daily
+    var weekdays: Set<Weekday> = Set(Weekday.allCases)
+    var timesPerWeek = 3
+    var graceMisses = 1
+    var group: HabitGroup?
+
+    init() {
+        let volume = VolumeDefaults.current
+        target = volume.dailyTarget
+        unit = volume.unit
+        quickAdd = volume.quickAdd
+    }
+
+    init(habit: Habit) {
+        self.init()
+        name = habit.name
+        symbol = habit.symbol
+        tint = HabitTint(token: habit.colorToken)
+        kind = habit.kind
+        if habit.kind == .counter {
+            target = habit.target
+            unit = habit.unit
+            quickAdd = habit.quickAddAmount
+        }
+        ring = habit.ring ?? .move
+        switch habit.schedule {
+        case .daily:
+            scheduleKind = .daily
+        case .weekdays(let days):
+            scheduleKind = .weekdays
+            weekdays = days
+        case .timesPerWeek(let count):
+            scheduleKind = .timesPerWeek
+            timesPerWeek = count
+        }
+        graceMisses = habit.graceMisses
+        group = habit.group
+    }
+
+    var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var isValid: Bool {
+        guard !trimmedName.isEmpty else { return false }
+        switch kind {
+        case .counter: return target > 0 && quickAdd > 0
+        case .check, .ring: return scheduleKind != .weekdays || !weekdays.isEmpty
+        }
+    }
+
+    func apply(to habit: Habit) {
+        habit.name = trimmedName
+        habit.symbol = symbol
+        habit.colorToken = tint.rawValue
+        habit.kind = kind
+        switch kind {
+        case .check:
+            habit.target = 1
+            habit.unit = ""
+            habit.quickAddAmount = 1
+            habit.ring = nil
+        case .counter:
+            habit.target = target
+            habit.unit = unit.trimmingCharacters(in: .whitespaces)
+            habit.quickAddAmount = quickAdd
+            habit.ring = nil
+        case .ring:
+            habit.target = 1
+            habit.unit = ""
+            habit.ring = ring
+        }
+        switch kind == .ring ? .daily : scheduleKind {
+        case .daily: habit.schedule = .daily
+        case .weekdays: habit.schedule = .weekdays(weekdays)
+        case .timesPerWeek: habit.schedule = .timesPerWeek(timesPerWeek)
+        }
+        habit.graceMisses = graceMisses
+        habit.group = group
+    }
+}
+
+struct HabitEditorView: View {
+    let habit: Habit?
+    let today: DayKey
+    let groups: [HabitGroup]
+
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
+    @State private var draft: HabitDraft
+    @State private var confirmDelete = false
+
+    init(habit: Habit?, today: DayKey, groups: [HabitGroup]) {
+        self.habit = habit
+        self.today = today
+        self.groups = groups
+        _draft = State(initialValue: habit.map(HabitDraft.init(habit:)) ?? HabitDraft())
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $draft.name)
+                        .font(.headline)
+                    Picker("Group", selection: $draft.group) {
+                        Text("None").tag(HabitGroup?.none)
+                        ForEach(groups) { group in
+                            Text(group.name).tag(HabitGroup?.some(group))
+                        }
+                    }
+                }
+
+                Section("Icon") {
+                    SymbolGrid(symbols: HabitSymbols.suggestions, selection: $draft.symbol, tint: draft.tint.color)
+                    TintGrid(selection: $draft.tint)
+                }
+
+                Section {
+                    Picker("Type", selection: $draft.kind) {
+                        Text("Check").tag(HabitKind.check)
+                        Text("Counter").tag(HabitKind.counter)
+                        Text("Ring").tag(HabitKind.ring)
+                    }
+                    .pickerStyle(.segmented)
+                    kindDetails
+                } header: {
+                    Text("Type")
+                } footer: {
+                    Text(kindFooter)
+                }
+
+                if draft.kind != .ring {
+                    scheduleSection
+                }
+
+                Section {
+                    Stepper(value: $draft.graceMisses, in: 0...3) {
+                        Text(graceText)
+                    }
+                } header: {
+                    Text("Streak")
+                } footer: {
+                    Text("A streak survives this many misses in a row. One more resets it.")
+                }
+
+                if let habit {
+                    Section {
+                        Button("Delete Habit", role: .destructive) { confirmDelete = true }
+                    } footer: {
+                        Text("Deleting removes all history. Archive from the Today list to keep it.")
+                    }
+                    .confirmationDialog("Delete \(habit.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Delete Habit and History", role: .destructive) {
+                            HabitActions(context: context).deleteHabit(habit)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .navigationTitle(habit == nil ? "New Habit" : "Edit Habit")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", role: .cancel) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                        .disabled(!draft.isValid)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var kindDetails: some View {
+        switch draft.kind {
+        case .check:
+            EmptyView()
+        case .counter:
+            LabeledContent("Daily goal") {
+                TextField("Goal", value: $draft.target, format: .number)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+            }
+            LabeledContent("Unit") {
+                TextField("oz", text: $draft.unit)
+                    .multilineTextAlignment(.trailing)
+            }
+            LabeledContent("One tap adds") {
+                TextField("Amount", value: $draft.quickAdd, format: .number)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+            }
+        case .ring:
+            Picker("Ring", selection: $draft.ring) {
+                ForEach(ActivityRing.allCases, id: \.self) { ring in
+                    Text(ring.title).tag(ring)
+                }
+            }
+        }
+    }
+
+    private var kindFooter: String {
+        switch draft.kind {
+        case .check: return "Tap the circle once to complete it for the day."
+        case .counter: return "Tap + to log the amount above. Done when you reach the goal."
+        case .ring: return "Completes itself when your Apple Watch ring closes."
+        }
+    }
+
+    private var scheduleSection: some View {
+        Section("Schedule") {
+            Picker("Repeat", selection: $draft.scheduleKind) {
+                Text("Every day").tag(ScheduleKind.daily)
+                Text("On certain days").tag(ScheduleKind.weekdays)
+                Text("Times per week").tag(ScheduleKind.timesPerWeek)
+            }
+            switch draft.scheduleKind {
+            case .daily:
+                EmptyView()
+            case .weekdays:
+                WeekdayPicker(
+                    selection: $draft.weekdays,
+                    firstWeekday: Weekday(rawValue: firstWeekdayRaw) ?? .monday)
+            case .timesPerWeek:
+                Stepper(value: $draft.timesPerWeek, in: 1...7) {
+                    Text("\(draft.timesPerWeek) \(draft.timesPerWeek == 1 ? "time" : "times") a week")
+                }
+            }
+        }
+    }
+
+    private var graceText: String {
+        switch draft.graceMisses {
+        case 0: return "No missed days forgiven"
+        case 1: return "Forgive 1 missed day"
+        default: return "Forgive \(draft.graceMisses) missed days"
+        }
+    }
+
+    private func save() {
+        let actions = HabitActions(context: context)
+        let target: Habit
+        if let habit {
+            target = habit
+        } else {
+            target = Habit(name: draft.trimmedName, kind: draft.kind, startDay: today,
+                           sortOrder: actions.nextHabitSortOrder())
+            context.insert(target)
+        }
+        draft.apply(to: target)
+        actions.commit()
+        dismiss()
+    }
+}
+
+// MARK: - Pickers
+
+struct SymbolGrid: View {
+    let symbols: [String]
+    @Binding var selection: String
+    let tint: Color
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Metrics.minTapTarget), spacing: Spacing.s)], spacing: Spacing.s) {
+            ForEach(symbols, id: \.self) { symbol in
+                Button {
+                    selection = symbol
+                } label: {
+                    Image(systemName: symbol)
+                        .font(.title3)
+                        .foregroundStyle(selection == symbol ? Color.white : tint)
+                        .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
+                        .background(
+                            selection == symbol ? tint : tint.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: Radius.small, style: .continuous))
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(symbol.replacingOccurrences(of: ".", with: " "))
+                .accessibilityAddTraits(selection == symbol ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, Spacing.xs)
+    }
+}
+
+struct TintGrid: View {
+    @Binding var selection: HabitTint
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Metrics.minTapTarget), spacing: Spacing.s)], spacing: Spacing.s) {
+            ForEach(HabitTint.allCases) { tint in
+                Button {
+                    selection = tint
+                } label: {
+                    Circle()
+                        .fill(tint.color)
+                        .frame(width: 30, height: 30)
+                        .overlay {
+                            if selection == tint {
+                                Image(systemName: "checkmark")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white)
+                            }
+                        }
+                        .frame(width: Metrics.minTapTarget, height: Metrics.minTapTarget)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(tint.name)
+                .accessibilityAddTraits(selection == tint ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, Spacing.xs)
+    }
+}
+
+struct WeekdayPicker: View {
+    @Binding var selection: Set<Weekday>
+    let firstWeekday: Weekday
+
+    private var orderedDays: [Weekday] {
+        let start = firstWeekday.rawValue - 1
+        let all = Weekday.allCases
+        return Array(all[start...] + all[..<start])
+    }
+
+    var body: some View {
+        let shortNames = Calendar.current.veryShortWeekdaySymbols
+        let fullNames = Calendar.current.weekdaySymbols
+        HStack(spacing: Spacing.xs) {
+            ForEach(orderedDays, id: \.self) { day in
+                let isOn = selection.contains(day)
+                Button {
+                    if isOn { selection.remove(day) } else { selection.insert(day) }
+                } label: {
+                    Text(shortNames[day.rawValue - 1])
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: Metrics.minTapTarget)
+                        .foregroundStyle(isOn ? Color.white : Color.primary)
+                        .background(isOn ? Color.accentColor : Color.secondary.opacity(0.15), in: Circle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(fullNames[day.rawValue - 1])
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+    }
+}

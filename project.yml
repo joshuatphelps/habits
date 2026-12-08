@@ -1,0 +1,57 @@
+# Generates Habits.xcodeproj. On a Mac:
+#   brew install xcodegen
+#   xcodegen generate
+# The generated project, Info.plist and entitlements are not committed;
+# this file is the source of truth.
+name: Habits
+
+options:
+  bundleIdPrefix: com.example   # change to your own reverse-DNS prefix
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: ""        # set your Apple Developer Team ID, or pick it in Xcode
+    CODE_SIGN_STYLE: Automatic
+
+packages:
+  HabitCore:
+    path: Packages/HabitCore
+  HabitStore:
+    path: Packages/HabitStore
+  DesignSystem:
+    path: Packages/DesignSystem
+  AppFeatures:
+    path: Packages/AppFeatures
+
+targets:
+  Habits:
+    type: application
+    platform: iOS
+    sources:
+      - path: Habits
+    dependencies:
+      - package: AppFeatures
+      - package: HabitStore
+    info:
+      path: Habits/Info.plist
+      properties:
+        CFBundleDisplayName: Habits
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    entitlements:
+      path: Habits/Habits.entitlements
+      properties:
+        # Shared store for the widgets that come later. HealthKit and iCloud
+        # are added in their own phases.
+        com.apple.security.application-groups:
+          - group.$(PRODUCT_BUNDLE_IDENTIFIER)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.habits
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO

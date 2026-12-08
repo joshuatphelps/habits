@@ -7,28 +7,61 @@ The full plan and phases are in [docs/PLAN.md](docs/PLAN.md).
 ## Layout
 
 ```
-Packages/HabitCore/    Pure Swift logic: days, schedules, streaks, daily score, drink math. Fully tested.
-docs/PLAN.md           Requirements, architecture and phases.
+project.yml                 XcodeGen spec for the app target (the .xcodeproj is generated, not committed)
+Habits/HabitsApp.swift      App entry point
+Packages/
+  HabitCore/                Pure Swift logic: days, schedules, streaks, daily score, drink math
+  HabitStore/               SwiftData models (CloudKit-ready), HabitActions, container, seeding
+  DesignSystem/             Tokens (spacing, type, colors) and components (rows, buttons, rings, toast)
+  AppFeatures/              Screens: Today, habit and group editors, habit detail, settings
+docs/PLAN.md                Requirements, architecture and phases
 ```
 
-More packages (`DesignSystem`, `HealthService`, `AppFeatures`), the app target and `mcp/` arrive in later phases.
+Dependencies only flow downward: `AppFeatures` → `DesignSystem`, `HabitStore` → `HabitCore`. Widgets will reuse `HabitStore`, `HabitCore` and `DesignSystem`.
 
 ## Requirements
 
 - Xcode 26 or later, which gives Swift 6.2 and the iOS 26 SDK
-- An iPhone on iOS 26 with a paired Apple Watch, to test activity rings
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
+- An iPhone on iOS 26 with a paired Apple Watch, to test activity rings (later phase)
 
-## Run the core tests (Mac)
+## Build and run (Mac)
+
+1. In `project.yml`, change `bundleIdPrefix` and `PRODUCT_BUNDLE_IDENTIFIER` (e.g. `com.yourname.habits`). Set `DEVELOPMENT_TEAM`, or pick your team in Xcode's Signing & Capabilities tab.
+2. Generate and open the project:
+
+   ```bash
+   xcodegen generate
+   ```
+
+   ```bash
+   open Habits.xcodeproj
+   ```
+
+3. Choose an iPhone simulator or your phone and press ⌘R.
+
+Run `xcodegen generate` again after pulling changes that add files or targets.
+
+## Tests (Mac)
+
+The logic packages build without a simulator:
 
 ```bash
-cd Packages/HabitCore
+swift test --package-path Packages/HabitCore
 ```
 
 ```bash
-swift test
+swift test --package-path Packages/HabitStore
 ```
 
-`HabitCore` depends only on Foundation, so it builds and tests without a simulator. You can also open `Packages/HabitCore/Package.swift` in Xcode and press ⌘U.
+SwiftUI previews use in-memory sample data (`PreviewData`). Open any view in `Packages/AppFeatures` or `Packages/DesignSystem` and show the canvas (⌥⌘↩).
+
+## How it behaves
+
+- **One tap, on a button.** Each row has a trailing button: a circle for check habits, and "+" with a progress ring for counters. Only that button completes the habit or logs an amount. Tapping the rest of the row opens the habit's detail screen. Every change shows an Undo toast for 4 seconds.
+- **Groups** are collapsible sections. Habits can be reordered with Edit, and swiped to edit or archive. Archived habits keep their history and can be restored from Settings.
+- **Detail** shows current and best streak, the last-30-days rate, and a 5-week calendar. Tap a past day to back-fill a check habit.
+- **Settings:** the hour your day starts (for late nights) and the first day of the week.
 
 ## Rules the engines implement
 

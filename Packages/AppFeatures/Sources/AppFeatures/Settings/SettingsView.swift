@@ -1,0 +1,62 @@
+import HabitCore
+import HabitStore
+import SwiftData
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(SettingsKeys.dayStartHour) private var dayStartHour = 0
+    @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
+    @Query(filter: #Predicate<Habit> { $0.archivedDayRaw != nil }, sort: \Habit.name)
+    private var archived: [Habit]
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Day starts at", selection: $dayStartHour) {
+                        ForEach(0..<6, id: \.self) { hour in
+                            Text(hourText(hour)).tag(hour)
+                        }
+                    }
+                    Picker("Week starts on", selection: $firstWeekdayRaw) {
+                        ForEach(Weekday.allCases, id: \.self) { day in
+                            Text(Calendar.current.weekdaySymbols[day.rawValue - 1]).tag(day.rawValue)
+                        }
+                    }
+                } header: {
+                    Text("Days and weeks")
+                } footer: {
+                    Text("Taps before the day starts count for the previous day, for late nights.")
+                }
+
+                Section("Archived habits") {
+                    if archived.isEmpty {
+                        Text("None").foregroundStyle(.secondary)
+                    }
+                    ForEach(archived) { habit in
+                        LabeledContent(habit.name) {
+                            Button("Restore") { HabitActions(context: context).unarchive(habit) }
+                                .buttonStyle(.borderless)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func hourText(_ hour: Int) -> String {
+        guard hour > 0,
+              let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now)
+        else { return "Midnight" }
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}

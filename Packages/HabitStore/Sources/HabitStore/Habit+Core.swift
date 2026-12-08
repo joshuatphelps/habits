@@ -1,0 +1,111 @@
+import Foundation
+import HabitCore
+import SwiftData
+
+// Typed views over the raw stored fields, and the bridge to HabitCore.
+
+extension Habit {
+    public var kind: HabitKind {
+        get { HabitKind(rawValue: kindRaw) ?? .check }
+        set { kindRaw = newValue.rawValue }
+    }
+
+    public var ring: ActivityRing? {
+        get { ringRaw.flatMap(ActivityRing.init(rawValue:)) }
+        set { ringRaw = newValue?.rawValue }
+    }
+
+    public var schedule: Schedule {
+        get {
+            switch ScheduleKind(rawValue: scheduleKindRaw) ?? .daily {
+            case .daily:
+                return .daily
+            case .weekdays:
+                return .weekdays(Weekday.days(fromMask: weekdayMask))
+            case .timesPerWeek:
+                return .timesPerWeek(min(max(timesPerWeek, 1), 7))
+            }
+        }
+        set {
+            switch newValue {
+            case .daily:
+                scheduleKindRaw = ScheduleKind.daily.rawValue
+            case .weekdays(let days):
+                scheduleKindRaw = ScheduleKind.weekdays.rawValue
+                weekdayMask = Weekday.mask(for: days)
+            case .timesPerWeek(let count):
+                scheduleKindRaw = ScheduleKind.timesPerWeek.rawValue
+                timesPerWeek = count
+            }
+        }
+    }
+
+    public var goal: Goal {
+        kind == .check ? .binary : .quantity(target: target)
+    }
+
+    public var startDay: DayKey {
+        get { DayKey(rawValue: startDayRaw) ?? DayKey(date: createdAt) }
+        set { startDayRaw = newValue.rawValue }
+    }
+
+    public var archivedDay: DayKey? {
+        get { archivedDayRaw.flatMap(DayKey.init(rawValue:)) }
+        set { archivedDayRaw = newValue?.rawValue }
+    }
+
+    public var pauses: [DayRange] {
+        get {
+            guard let pausesData else { return [] }
+            return (try? JSONDecoder().decode([DayRange].self, from: pausesData)) ?? []
+        }
+        set {
+            pausesData = newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue)
+        }
+    }
+
+    /// Live entries (excluding ones deleted but not yet saved).
+    public var liveEntries: [HabitEntry] {
+        (entries ?? []).filter { !$0.isDeleted }
+    }
+
+    public func entries(on day: DayKey) -> [HabitEntry] {
+        let key = day.rawValue
+        return liveEntries
+            .filter { $0.dayRaw == key }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    /// A plain-value snapshot for the schedule, streak and score engines.
+    public func record() -> HabitRecord {
+        var values: [DayKey: Double] = [:]
+        for entry in liveEntries {
+            guard let day = entry.day else { continue }
+            values[day, default: 0] += entry.value
+        }
+        return HabitRecord(
+            id: id,
+            schedule: schedule,
+            goal: goal,
+            weight: weight,
+            graceMisses: graceMisses,
+            startDay: startDay,
+            archivedDay: archivedDay,
+            pauses: pauses,
+            values: values
+        )
+    }
+}
+
+extension HabitEntry {
+    public var day: DayKey? { DayKey(rawValue: dayRaw) }
+
+    public var source: EntrySource {
+        EntrySource(rawValue: sourceRaw) ?? .manual
+    }
+
+    public var healthSampleIDs: [UUID] {
+        get { healthSampleIDsRaw.split(separator: ",").compactMap { UUID(uuidString: String($0)) } }
+        set { healthSampleIDsRaw = newValue.map(\.uuidString).joined(separator: ",") }
+    }
+}
