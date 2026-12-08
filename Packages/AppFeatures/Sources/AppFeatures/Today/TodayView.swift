@@ -9,10 +9,12 @@ import SwiftUI
 public struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.healthStore) private var health
 
     @Query(sort: \HabitGroup.sortOrder) private var groups: [HabitGroup]
     @Query(filter: #Predicate<Habit> { $0.archivedDayRaw == nil }, sort: \Habit.sortOrder)
     private var habits: [Habit]
+    @Query(sort: \DrinkType.sortOrder) private var drinks: [DrinkType]
 
     @AppStorage(SettingsKeys.dayStartHour) private var dayStartHour = 0
     @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
@@ -28,7 +30,7 @@ public struct TodayView: View {
         DayContext(now: now, dayStartHour: dayStartHour, firstWeekdayRaw: firstWeekdayRaw)
     }
 
-    private var actions: HabitActions { HabitActions(context: context) }
+    private var actions: HabitActions { HabitActions(context: context, health: health) }
 
     public var body: some View {
         let day = self.day
@@ -149,7 +151,11 @@ public struct TodayView: View {
                 record: record,
                 day: day,
                 onToggle: { undo.show(actions.toggle(habit, on: day.today)) },
-                onAdd: { undo.show(actions.add(habit.quickAddAmount, to: habit, on: day.today)) })
+                onAdd: { quickAdd(habit, day: day) },
+                onLogMore: { sheet = .logAmount(habit) },
+                onRemoveLast: {
+                    if let token = actions.removeLastEntry(of: habit, on: day.today) { undo.show(token) }
+                })
         }
         .swipeActions(edge: .trailing) {
             Button("Archive", systemImage: "archivebox") {
@@ -203,6 +209,9 @@ public struct TodayView: View {
             GroupEditorView(group: group)
         case .settings:
             SettingsView()
+        case .logAmount(let habit):
+            LogAmountView(habit: habit, day: day) { token in undo.show(token) }
+                .presentationDetents([.medium, .large])
         }
     }
 
@@ -218,6 +227,12 @@ public struct TodayView: View {
         }
     }
 
+    /// "+" logs the quick-add amount. For drink habits it logs the first drink type (normally Water).
+    private func quickAdd(_ habit: Habit, day: DayContext) {
+        let drink = habit.isHydration ? drinks.first : nil
+        undo.show(actions.add(habit.quickAddAmount, to: habit, on: day.today, drink: drink))
+    }
+
     private func move(_ items: [Habit], from source: IndexSet, to destination: Int) {
         var reordered = items
         reordered.move(fromOffsets: source, toOffset: destination)
@@ -231,6 +246,7 @@ enum TodaySheet: Identifiable {
     case newGroup
     case editGroup(HabitGroup)
     case settings
+    case logAmount(Habit)
 
     var id: String {
         switch self {
@@ -239,6 +255,7 @@ enum TodaySheet: Identifiable {
         case .newGroup: return "newGroup"
         case .editGroup(let group): return "group-\(group.id)"
         case .settings: return "settings"
+        case .logAmount(let habit): return "log-\(habit.id)"
         }
     }
 }

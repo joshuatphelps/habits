@@ -1,5 +1,7 @@
 import Foundation
 import HabitCore
+import HealthService
+import os
 import SwiftData
 #if canImport(WidgetKit)
 import WidgetKit
@@ -17,14 +19,19 @@ public struct UndoToken: Identifiable {
     }
 }
 
-/// Every change to habit data goes through here, so saving, widget reloads
-/// and (later) the iCloud Drive snapshot and HealthKit writes happen in one place.
+private let logger = Logger(subsystem: "Habits", category: "HealthSync")
+
+/// Every change to habit data goes through here, so saving, widget reloads,
+/// Apple Health writes and (later) the iCloud Drive snapshot happen in one place.
 @MainActor
 public struct HabitActions {
     public let context: ModelContext
+    /// nil in places that never touch Health (and in most tests).
+    public let health: (any HealthStoring)?
 
-    public init(context: ModelContext) {
+    public init(context: ModelContext, health: (any HealthStoring)? = nil) {
         self.context = context
+        self.health = health
     }
 
     // MARK: Logging
@@ -46,20 +53,46 @@ public struct HabitActions {
 
     /// Logs `amount` toward a counter habit. With a drink, only its hydrating
     /// share counts toward the goal; the logged amount is kept as `rawAmount`.
+    ///
+    /// Drink-tracking habits with `writesToHealth` also save the hydrating
+    /// amount as water (plus any caffeine) to Apple Health, in the background.
+    /// The sample IDs are kept on the entry so deleting it removes them again.
     @discardableResult
-    public func add(_ amount: Double, to habit: Habit, on day: DayKey, drink: DrinkType? = nil) -> UndoToken {
+    public func add(
+        _ amount: Double, to habit: Habit, on day: DayKey,
+        drink: DrinkType? = nil, at time: Date = .now
+    ) -> UndoToken {
         let counted = drink.map {
             DrinkMath.hydratingAmount(amount: amount, hydrationPercent: $0.hydrationPercent)
         } ?? amount
         let entry = insertEntry(for: habit, day: day, value: counted, rawAmount: amount, drink: drink)
+        entry.createdAt = time
         commit()
+        saveToHealth(entry, habit: habit, amount: amount, counted: counted, drink: drink, time: time)
+
         let what = drink.map { " of \($0.name.lowercased())" } ?? ""
         return UndoToken(message: "Added \(amount.formatted()) \(habit.unit)\(what)") { delete(entry) }
     }
 
+    /// Removes the most recent entry for `day`; undo logs it again.
+    @discardableResult
+    public func removeLastEntry(of habit: Habit, on day: DayKey) -> UndoToken? {
+        guard let last = habit.entries(on: day).last else { return nil }
+        let amount = last.rawAmount ?? last.value
+        let drink = last.drinkType
+        let time = last.createdAt
+        delete(last)
+        return UndoToken(message: "Removed \(amount.formatted()) \(habit.unit)") {
+            add(amount, to: habit, on: day, drink: drink, at: time)
+        }
+    }
+
+    /// Deletes an entry and any Health samples it wrote.
     public func delete(_ entry: HabitEntry) {
+        let sampleIDs = entry.healthSampleIDs
         context.delete(entry)
         commit()
+        removeFromHealth(sampleIDs)
     }
 
     // MARK: Habits and groups
@@ -103,10 +136,12 @@ public struct HabitActions {
         commit()
     }
 
-    /// Deletes the habit and all of its history.
+    /// Deletes the habit, all of its history, and the Health samples it wrote.
     public func deleteHabit(_ habit: Habit) {
+        let sampleIDs = habit.liveEntries.flatMap(\.healthSampleIDs)
         context.delete(habit)
         commit()
+        removeFromHealth(sampleIDs)
     }
 
     /// Deletes the group; its habits become ungrouped.
@@ -127,6 +162,47 @@ public struct HabitActions {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
+    }
+
+    // MARK: Apple Health
+
+    private func saveToHealth(
+        _ entry: HabitEntry, habit: Habit, amount: Double, counted: Double, drink: DrinkType?, time: Date
+    ) {
+        guard let health, habit.writesToHealth, let unit = habit.volumeUnit else { return }
+        let sample = DrinkSample(
+            water: counted,
+            unit: unit,
+            caffeineMilligrams: drink?.caffeine(in: amount, unit: unit) ?? 0,
+            date: time,
+            drinkName: drink?.name)
+        Task {
+            do {
+                // Shows the permission sheet the first time; returns at once after that.
+                try await health.requestDrinkAuthorization()
+                let ids = try await health.save(sample)
+                if entry.isDeleted || entry.modelContext == nil {
+                    // Undone while the save was in flight.
+                    try await health.deleteSamples(ids)
+                    return
+                }
+                entry.healthSampleIDs = ids
+                commit()
+            } catch {
+                logger.error("Saving a drink to Health failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private func removeFromHealth(_ ids: [UUID]) {
+        guard let health, !ids.isEmpty else { return }
+        Task {
+            do {
+                try await health.deleteSamples(ids)
+            } catch {
+                logger.error("Deleting Health samples failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     // MARK: Private

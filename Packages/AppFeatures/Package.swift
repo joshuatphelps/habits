@@ -11,6 +11,7 @@ let package = Package(
         .package(path: "../HabitCore"),
         .package(path: "../HabitStore"),
         .package(path: "../DesignSystem"),
+        .package(path: "../HealthService"),
     ],
     targets: [
         .target(
@@ -19,6 +20,7 @@ let package = Package(
                 .product(name: "HabitCore", package: "HabitCore"),
                 .product(name: "HabitStore", package: "HabitStore"),
                 .product(name: "DesignSystem", package: "DesignSystem"),
+                .product(name: "HealthService", package: "HealthService"),
             ]
         ),
     ]

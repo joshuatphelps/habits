@@ -40,6 +40,11 @@ extension Habit {
         }
     }
 
+    /// The volume unit of a drink-tracking counter, or nil for other habits.
+    public var volumeUnit: VolumeUnit? {
+        isHydration ? VolumeUnit(rawValue: unit) : nil
+    }
+
     public var goal: Goal {
         kind == .check ? .binary : .quantity(target: target)
     }
@@ -94,6 +99,21 @@ extension Habit {
             pauses: pauses,
             values: values
         )
+    }
+}
+
+extension DrinkType {
+    public var servingUnit: VolumeUnit {
+        get { VolumeUnit(rawValue: servingUnitRaw) ?? .fluidOunces }
+        set { servingUnitRaw = newValue.rawValue }
+    }
+
+    /// Caffeine in `amount` (given in `unit`) of this drink, in milligrams.
+    public func caffeine(in amount: Double, unit: VolumeUnit) -> Double {
+        DrinkMath.caffeine(
+            amount: unit.convert(amount, to: servingUnit),
+            servingAmount: servingAmount,
+            caffeinePerServing: caffeinePerServing)
     }
 }
 

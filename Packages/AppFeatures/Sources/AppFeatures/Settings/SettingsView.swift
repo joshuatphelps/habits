@@ -10,6 +10,7 @@ struct SettingsView: View {
     @Query(filter: #Predicate<Habit> { $0.archivedDayRaw != nil }, sort: \Habit.name)
     private var archived: [Habit]
     @Environment(\.modelContext) private var context
+    @Environment(\.healthStore) private var health
 
     var body: some View {
         NavigationStack {
@@ -29,6 +30,29 @@ struct SettingsView: View {
                     Text("Days and weeks")
                 } footer: {
                     Text("Taps before the day starts count for the previous day, for late nights.")
+                }
+
+                Section {
+                    NavigationLink("Drinks") { DrinkTypesView() }
+                } header: {
+                    Text("Drinks")
+                } footer: {
+                    Text("The drinks you can log, how much each hydrates, and their caffeine.")
+                }
+
+                Section {
+                    if health?.isAvailable == true {
+                        Button("Allow Saving to Apple Health") {
+                            Task { try? await health?.requestDrinkAuthorization() }
+                        }
+                    } else {
+                        Text("Apple Health isn't available on this device.")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Apple Health")
+                } footer: {
+                    Text("Drink habits with \"Save to Apple Health\" on write water and caffeine to Health. iOS asks only once; to change access later, open Settings > Health > Data Access & Devices > Habits.")
                 }
 
                 Section("Archived habits") {

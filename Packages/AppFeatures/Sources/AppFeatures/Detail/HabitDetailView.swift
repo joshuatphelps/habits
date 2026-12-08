@@ -11,7 +11,9 @@ struct HabitDetailView: View {
     let day: DayContext
 
     @Environment(\.modelContext) private var context
+    @Environment(\.healthStore) private var health
     @State private var isEditing = false
+    @State private var isLogging = false
 
     private var tint: Color { HabitTint(token: habit.colorToken).color }
 
@@ -49,7 +51,7 @@ struct HabitDetailView: View {
             Section {
                 DayGrid(habit: habit, record: record, day: day, tint: tint) { tapped in
                     guard habit.kind == .check else { return }
-                    HabitActions(context: context).toggle(habit, on: tapped)
+                    HabitActions(context: context, health: health).toggle(habit, on: tapped)
                 }
             } header: {
                 Text("Last 5 weeks")
@@ -66,15 +68,14 @@ struct HabitDetailView: View {
                         Text("Nothing logged yet").foregroundStyle(.secondary)
                     }
                     ForEach(entries) { entry in
-                        LabeledContent {
-                            Text(entry.createdAt, style: .time)
-                        } label: {
-                            Text("\((entry.rawAmount ?? entry.value).amountText) \(habit.unit)\(entry.drinkType.map { " · \($0.name)" } ?? "")")
-                        }
+                        EntryRow(entry: entry, unit: habit.unit)
                     }
                     .onDelete { offsets in
-                        let actions = HabitActions(context: context)
+                        let actions = HabitActions(context: context, health: health)
                         for index in offsets { actions.delete(entries[index]) }
+                    }
+                    Button(habit.isHydration ? "Log a Drink" : "Log Amount", systemImage: "plus.circle.fill") {
+                        isLogging = true
                     }
                 }
             }
@@ -85,6 +86,10 @@ struct HabitDetailView: View {
         }
         .sheet(isPresented: $isEditing) {
             HabitEditorView(habit: habit, today: day.today, groups: groupsForEditor)
+        }
+        .sheet(isPresented: $isLogging) {
+            LogAmountView(habit: habit, day: day) { _ in }
+                .presentationDetents([.medium, .large])
         }
     }
 

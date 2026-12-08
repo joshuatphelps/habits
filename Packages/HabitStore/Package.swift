@@ -13,15 +13,23 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../HabitCore"),
+        .package(path: "../HealthService"),
     ],
     targets: [
         .target(
             name: "HabitStore",
-            dependencies: [.product(name: "HabitCore", package: "HabitCore")]
+            dependencies: [
+                .product(name: "HabitCore", package: "HabitCore"),
+                .product(name: "HealthService", package: "HealthService"),
+            ]
         ),
         .testTarget(
             name: "HabitStoreTests",
-            dependencies: ["HabitStore", .product(name: "HabitCore", package: "HabitCore")]
+            dependencies: [
+                "HabitStore",
+                .product(name: "HabitCore", package: "HabitCore"),
+                .product(name: "HealthService", package: "HealthService"),
+            ]
         ),
     ]
 )

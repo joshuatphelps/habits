@@ -80,3 +80,11 @@ public enum HabitSymbols {
         "figure.walk", "briefcase.fill", "house.fill", "sparkles",
     ]
 }
+
+extension HabitSymbols {
+    public static let drinks: [String] = [
+        "drop.fill", "waterbottle.fill", "cup.and.saucer.fill", "mug.fill",
+        "takeoutbag.and.cup.and.straw.fill", "wineglass.fill", "bubbles.and.sparkles.fill",
+        "leaf.fill", "bolt.fill", "heart.fill",
+    ]
+}

@@ -1,11 +1,13 @@
 import AppFeatures
 import HabitStore
+import HealthService
 import SwiftData
 import SwiftUI
 
 @main
 struct HabitsApp: App {
     private let container: ModelContainer
+    private let health = HealthKitStore()
 
     init() {
         do {
@@ -18,6 +20,7 @@ struct HabitsApp: App {
     var body: some Scene {
         WindowGroup {
             TodayView()
+                .environment(\.healthStore, health)
         }
         .modelContainer(container)
     }

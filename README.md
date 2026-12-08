@@ -13,11 +13,12 @@ Packages/
   HabitCore/                Pure Swift logic: days, schedules, streaks, daily score, drink math
   HabitStore/               SwiftData models (CloudKit-ready), HabitActions, container, seeding
   DesignSystem/             Tokens (spacing, type, colors) and components (rows, buttons, rings, toast)
-  AppFeatures/              Screens: Today, habit and group editors, habit detail, settings
+  HealthService/            HealthKit behind a protocol (HealthKitStore), plus MockHealthStore for tests and previews
+  AppFeatures/              Screens: Today, editors, habit detail, drink logging, drink types, settings
 docs/PLAN.md                Requirements, architecture and phases
 ```
 
-Dependencies only flow downward: `AppFeatures` → `DesignSystem`, `HabitStore` → `HabitCore`. Widgets will reuse `HabitStore`, `HabitCore` and `DesignSystem`.
+Dependencies only flow downward: `AppFeatures` → `DesignSystem`, `HabitStore` → `HealthService` → `HabitCore`. Widgets will reuse `HabitStore`, `HabitCore` and `DesignSystem`.
 
 ## Requirements
 
@@ -54,11 +55,15 @@ swift test --package-path Packages/HabitCore
 swift test --package-path Packages/HabitStore
 ```
 
+HealthKit is tested through `MockHealthStore`. To check real Health writes, run on a simulator or device. Log a drink, then open the Health app → Browse → Nutrition → Water (and Caffeine).
+
 SwiftUI previews use in-memory sample data (`PreviewData`). Open any view in `Packages/AppFeatures` or `Packages/DesignSystem` and show the canvas (⌥⌘↩).
 
 ## How it behaves
 
 - **One tap, on a button.** Each row has a trailing button: a circle for check habits, and "+" with a progress ring for counters. Only that button completes the habit or logs an amount. Tapping the rest of the row opens the habit's detail screen. Every change shows an Undo toast for 4 seconds.
+- **Drinks.** A counter with "Track drinks" on is a hydration habit. Tapping "+" logs the first drink type (Water) at the quick-add amount. Long-pressing "+" opens a sheet where you pick a drink, an amount and a time, and see or delete today's entries. Each drink type has a hydration % (coffee ≈ 90%), and only that share counts toward the goal. It also has optional caffeine per serving. Edit drink types in Settings → Drinks.
+- **Apple Health.** With "Save to Apple Health" on, each drink saves its hydrating amount as dietary water, plus dietary caffeine. The sample IDs are stored on the entry, so deleting or undoing an entry deletes those samples too. Permission is requested when you save such a habit, or at the first log.
 - **Groups** are collapsible sections. Habits can be reordered with Edit, and swiped to edit or archive. Archived habits keep their history and can be restored from Settings.
 - **Detail** shows current and best streak, the last-30-days rate, and a 5-week calendar. Tap a past day to back-fill a check habit.
 - **Settings:** the hour your day starts (for late nights) and the first day of the week.

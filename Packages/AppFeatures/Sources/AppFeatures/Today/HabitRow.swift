@@ -11,6 +11,8 @@ struct HabitRow: View {
     let day: DayContext
     let onToggle: () -> Void
     let onAdd: () -> Void
+    let onLogMore: () -> Void
+    let onRemoveLast: () -> Void
 
     private var tint: Color { HabitTint(token: habit.colorToken).color }
     private var isScheduledToday: Bool { day.schedule.isScheduled(record, on: day.today) }
@@ -41,6 +43,13 @@ struct HabitRow: View {
                 tint: tint,
                 accessibilityLabel: "Add \(habit.quickAddAmount.amountText) \(habit.unit) to \(habit.name)",
                 action: onAdd)
+            .contextMenu {
+                Button(habit.isHydration ? "Log a Drink…" : "Log Amount…", systemImage: "plus.circle", action: onLogMore)
+                if !habit.entries(on: day.today).isEmpty {
+                    Button("Remove Last Entry", systemImage: "minus.circle", role: .destructive, action: onRemoveLast)
+                }
+            }
+            .accessibilityAction(named: habit.isHydration ? "Log a drink" : "Log amount", onLogMore)
         case .ring:
             RingIndicator(
                 progress: record.values[day.today] == nil ? nil : record.progress(on: day.today),

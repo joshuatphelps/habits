@@ -22,6 +22,7 @@ enum PreviewData {
 
         let morning = HabitGroup(name: "Morning", symbol: "sunrise.fill", colorToken: "orange", sortOrder: 0)
         let health = HabitGroup(name: "Health", symbol: "heart.fill", colorToken: "pink", sortOrder: 1)
+        HabitSeeder.ensureDefaultDrinks(in: context)
         context.insert(morning)
         context.insert(health)
 
@@ -53,6 +54,7 @@ enum PreviewData {
         water.target = 64
         water.unit = "oz"
         water.quickAddAmount = 8
+        water.isHydration = true
         log(water, daysAgo: [0, 0, 0], value: 8)
 
         let lift = habit("Lift", "dumbbell.fill", "green", group: health, order: 1)

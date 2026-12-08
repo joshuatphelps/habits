@@ -13,6 +13,9 @@ struct HabitDraft {
     var target: Double
     var unit: String
     var quickAdd: Double
+    var isHydration = true
+    var volumeUnit: VolumeUnit
+    var writesToHealth = true
     var ring: ActivityRing = .move
     var scheduleKind: ScheduleKind = .daily
     var weekdays: Set<Weekday> = Set(Weekday.allCases)
@@ -23,8 +26,9 @@ struct HabitDraft {
     init() {
         let volume = VolumeDefaults.current
         target = volume.dailyTarget
-        unit = volume.unit
+        unit = volume.unit.rawValue
         quickAdd = volume.quickAdd
+        volumeUnit = volume.unit
     }
 
     init(habit: Habit) {
@@ -37,6 +41,9 @@ struct HabitDraft {
             target = habit.target
             unit = habit.unit
             quickAdd = habit.quickAddAmount
+            isHydration = habit.isHydration
+            writesToHealth = habit.writesToHealth
+            if let volume = habit.volumeUnit { volumeUnit = volume }
         }
         ring = habit.ring ?? .move
         switch habit.schedule {
@@ -76,7 +83,7 @@ struct HabitDraft {
             habit.ring = nil
         case .counter:
             habit.target = target
-            habit.unit = unit.trimmingCharacters(in: .whitespaces)
+            habit.unit = isHydration ? volumeUnit.rawValue : unit.trimmingCharacters(in: .whitespaces)
             habit.quickAddAmount = quickAdd
             habit.ring = nil
         case .ring:
@@ -84,6 +91,8 @@ struct HabitDraft {
             habit.unit = ""
             habit.ring = ring
         }
+        habit.isHydration = kind == .counter && isHydration
+        habit.writesToHealth = habit.isHydration && writesToHealth
         switch kind == .ring ? .daily : scheduleKind {
         case .daily: habit.schedule = .daily
         case .weekdays: habit.schedule = .weekdays(weekdays)
@@ -100,6 +109,7 @@ struct HabitEditorView: View {
     let groups: [HabitGroup]
 
     @Environment(\.modelContext) private var context
+    @Environment(\.healthStore) private var health
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
     @State private var draft: HabitDraft
@@ -163,11 +173,11 @@ struct HabitEditorView: View {
                     Section {
                         Button("Delete Habit", role: .destructive) { confirmDelete = true }
                     } footer: {
-                        Text("Deleting removes all history. Archive from the Today list to keep it.")
+                        Text("Deleting removes all history, including water it saved to Apple Health. Archive from the Today list to keep it.")
                     }
                     .confirmationDialog("Delete \(habit.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                         Button("Delete Habit and History", role: .destructive) {
-                            HabitActions(context: context).deleteHabit(habit)
+                            HabitActions(context: context, health: health).deleteHabit(habit)
                             dismiss()
                         }
                     }
@@ -192,13 +202,27 @@ struct HabitEditorView: View {
         case .check:
             EmptyView()
         case .counter:
+            Toggle("Track drinks", isOn: $draft.isHydration)
+            if draft.isHydration {
+                Picker("Unit", selection: $draft.volumeUnit) {
+                    ForEach(VolumeUnit.allCases) { unit in
+                        Text(unit.rawValue).tag(unit)
+                    }
+                }
+                .onChange(of: draft.volumeUnit) { old, new in
+                    draft.target = new.tidy(old.convert(draft.target, to: new))
+                    draft.quickAdd = new.tidy(old.convert(draft.quickAdd, to: new))
+                }
+                Toggle("Save to Apple Health", isOn: $draft.writesToHealth)
+            } else {
+                LabeledContent("Unit") {
+                    TextField("e.g. reps", text: $draft.unit)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
             LabeledContent("Daily goal") {
                 TextField("Goal", value: $draft.target, format: .number)
                     .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-            }
-            LabeledContent("Unit") {
-                TextField("oz", text: $draft.unit)
                     .multilineTextAlignment(.trailing)
             }
             LabeledContent("One tap adds") {
@@ -218,7 +242,12 @@ struct HabitEditorView: View {
     private var kindFooter: String {
         switch draft.kind {
         case .check: return "Tap the circle once to complete it for the day."
-        case .counter: return "Tap + to log the amount above. Done when you reach the goal."
+        case .counter:
+            if draft.isHydration {
+                return "Tap + to log water. Long-press + to pick another drink, amount or time."
+                    + (draft.writesToHealth ? " Drinks are saved to Apple Health as water and caffeine." : "")
+            }
+            return "Tap + to log the amount above. Done when you reach the goal."
         case .ring: return "Completes itself when your Apple Watch ring closes."
         }
     }
@@ -265,6 +294,10 @@ struct HabitEditorView: View {
         }
         draft.apply(to: target)
         actions.commit()
+        if target.writesToHealth, let health {
+            // Ask now, while setting up, rather than on the first tap.
+            Task { try? await health.requestDrinkAuthorization() }
+        }
         dismiss()
     }
 }

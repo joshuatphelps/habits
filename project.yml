@@ -26,6 +26,8 @@ packages:
     path: Packages/DesignSystem
   AppFeatures:
     path: Packages/AppFeatures
+  HealthService:
+    path: Packages/HealthService
 
 targets:
   Habits:
@@ -36,6 +38,7 @@ targets:
     dependencies:
       - package: AppFeatures
       - package: HabitStore
+      - package: HealthService
     info:
       path: Habits/Info.plist
       properties:
@@ -43,13 +46,16 @@ targets:
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
+        NSHealthUpdateUsageDescription: "Habits saves the water and caffeine you log to Apple Health."
+        NSHealthShareUsageDescription: "Habits reads your water and activity rings so your habits stay in sync with Apple Health."
     entitlements:
       path: Habits/Habits.entitlements
       properties:
-        # Shared store for the widgets that come later. HealthKit and iCloud
-        # are added in their own phases.
+        # Shared store for the widgets that come later. iCloud is added in phase 6.
         com.apple.security.application-groups:
           - group.$(PRODUCT_BUNDLE_IDENTIFIER)
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.habits

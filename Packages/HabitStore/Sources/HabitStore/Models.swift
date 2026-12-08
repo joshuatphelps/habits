@@ -45,6 +45,10 @@ public final class Habit {
     /// What one tap on "+" adds.
     public var quickAddAmount: Double = 1
     public var ringRaw: String? = nil
+    /// A counter that tracks drinks: its unit is a `VolumeUnit` and entries can carry a drink type.
+    public var isHydration: Bool = false
+    /// Save logged drinks to Apple Health as water (and caffeine).
+    public var writesToHealth: Bool = false
 
     public var scheduleKindRaw: String = "daily"
     public var weekdayMask: Int = 127
@@ -99,6 +103,7 @@ public final class DrinkType {
     /// Share of the drink that counts toward the water goal, 0–100.
     public var hydrationPercent: Double = 100
     public var servingAmount: Double = 8
+    public var servingUnitRaw: String = "oz"
     public var caffeinePerServing: Double = 0
     public var sortOrder: Int = 0
 
@@ -107,12 +112,14 @@ public final class DrinkType {
 
     public init(
         name: String, symbol: String, hydrationPercent: Double,
-        servingAmount: Double, caffeinePerServing: Double = 0, sortOrder: Int = 0
+        servingAmount: Double, servingUnit: VolumeUnit = .fluidOunces,
+        caffeinePerServing: Double = 0, sortOrder: Int = 0
     ) {
         self.name = name
         self.symbol = symbol
         self.hydrationPercent = hydrationPercent
         self.servingAmount = servingAmount
+        self.servingUnitRaw = servingUnit.rawValue
         self.caffeinePerServing = caffeinePerServing
         self.sortOrder = sortOrder
     }
