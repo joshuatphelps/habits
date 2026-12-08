@@ -14,6 +14,7 @@ struct DayContext: Equatable {
     var schedule: ScheduleEngine { ScheduleEngine(week: week) }
     var streaks: StreakEngine { StreakEngine(week: week) }
     var scores: ScoreEngine { ScoreEngine(week: week) }
+    var stats: StatsEngine { StatsEngine(week: week) }
 }
 
 extension Double {

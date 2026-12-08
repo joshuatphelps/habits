@@ -90,7 +90,7 @@ HabitsWidgets/             (phase 7)
 | 2 | Schedule engine plus N-per-week UI ("2/3 this week"), day-boundary setting, editing past days | Engine unit tests pass |
 | 3 | Counter habits, drink types, quick-add plus drink/amount sheet, HealthKit write and delete (water, caffeine) | Drinks show in the Health app and deletes sync |
 | 4 | Activity-ring habits (read, observe, cache) | Rings complete automatically on a real device |
-| 5 | Streak engine with grace days and pauses, daily score engine, score in the Today header, detail screen, Swift Charts stats (score calendar and trend) | Streak and score tests pass |
+| 5 ✅ | Streak engine with grace days and pauses, daily score engine, score in the Today header, detail screen, Swift Charts stats (score calendar and trend) | Streak and score tests pass |
 | 6 | Turn on CloudKit sync, JSON/CSV export and import, automatic iCloud Drive JSON snapshot, read-only MCP server in `mcp/` | Data syncs between two devices; Claude can query habits through the MCP |
 | 7 | App Intents; Home Screen widgets (today's list with interactive check buttons, water progress with "+", rings, score); Lock Screen widgets (circular score, water or rings gauge, rectangular next habits, inline score); StandBy; Control Center "Log water" control | Complete a habit from a widget; Lock Screen gauges update |
 | 8 | Local notifications per habit (time-based, plus "behind on water by 3 pm") with "Complete" and "Log water" actions | Act on a habit from a notification |

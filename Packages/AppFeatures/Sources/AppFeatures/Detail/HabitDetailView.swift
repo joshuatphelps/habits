@@ -4,8 +4,7 @@ import HabitStore
 import SwiftData
 import SwiftUI
 
-/// Streaks, the last five weeks, and back-filling past days.
-/// Full charts arrive with the stats phase.
+/// Streaks, a history chart, the last five weeks, and back-filling past days.
 struct HabitDetailView: View {
     let habit: Habit
     let day: DayContext
@@ -18,7 +17,7 @@ struct HabitDetailView: View {
     private var tint: Color { HabitTint(token: habit.colorToken).color }
 
     var body: some View {
-        let record = habit.record()
+        let record = habit.record(asOf: day.today)
         let streak = day.streaks.streak(for: record, asOf: day.today)
         let unit = streak.unit == .days ? "day" : "week"
 
@@ -46,6 +45,10 @@ struct HabitDetailView: View {
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+            }
+
+            Section {
+                historyChart(record)
             }
 
             Section {
@@ -119,12 +122,57 @@ struct HabitDetailView: View {
     }
 
     private func completionRateText(_ record: HabitRecord) -> String {
-        let days = DayKey.days(from: day.today.adding(days: -29), through: day.today)
-            .filter { day.schedule.isScheduled(record, on: $0) }
-        guard !days.isEmpty else { return "—" }
-        let done = days.filter { record.isCompleted(on: $0) }.count
-        let rate = Double(done) / Double(days.count)
+        guard let range = StatsRange.month.days(endingOn: day.today, earliest: record.startDay),
+              let rate = day.stats.habitSummary(record, in: range, today: day.today).rate
+        else { return "—" }
         return rate.formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    /// Check habits: weekly completion over 12 weeks. Counters: daily totals
+    /// against the goal over 30 days. Rings: daily progress over 30 days.
+    @ViewBuilder
+    private func historyChart(_ record: HabitRecord) -> some View {
+        let stats = day.stats
+        let last30 = DayRange(start: day.today.adding(days: -29), end: day.today)
+        switch habit.kind {
+        case .check:
+            let weeks = stats.weeklyCompletion(record, weeks: 12, today: day.today)
+            let points = weeks.map { ChartPoint(day: $0.weekStart, value: $0.rate * 100, bin: .week) }
+            let format: (Double) -> String = { "\(Int($0.rounded()))%" }
+            ChartCard("Weekly completion", caption: weeks.isEmpty ? "No weeks yet" : "Last \(weeks.count) weeks") {
+                HabitBarChart(points: points, tint: tint, rule: nil, yDomain: 0...100, week: day.week, format: format)
+            } footer: {
+                DataTableDisclosure(rows: weeks.reversed().map {
+                    DataRow(id: $0.weekStart.rawValue, label: $0.weekStart.weekText, value: "\($0.done) of \($0.due)")
+                })
+            }
+        case .counter:
+            let values = stats.dailyValues(record, in: last30, today: day.today)
+            let points = values.map { ChartPoint(day: $0.day, value: $0.value, bin: .day) }
+            let unit = habit.unit
+            let format: (Double) -> String = { "\($0.amountText(maxFraction: 0)) \(unit)" }
+            let met = values.filter(\.isCompleted).count
+            ChartCard("Last 30 days", caption: "Goal met \(met) of \(values.count) days") {
+                HabitBarChart(
+                    points: points, tint: tint,
+                    rule: ReferenceRule(value: record.goal.target, label: "Goal \(format(record.goal.target))"),
+                    yDomain: nil, week: day.week, format: format)
+            } footer: {
+                DataTableDisclosure(rows: points.reversed().map { $0.dataRow(format) })
+            }
+        case .ring:
+            let values = stats.dailyValues(record, in: last30, today: day.today)
+            let points = values.map { ChartPoint(day: $0.day, value: $0.progress * 100, bin: .day) }
+            let format: (Double) -> String = { "\(Int($0.rounded()))%" }
+            let met = values.filter(\.isCompleted).count
+            ChartCard("Last 30 days", caption: "Closed \(met) of \(values.count) days with data") {
+                HabitBarChart(
+                    points: points, tint: tint, rule: ReferenceRule(value: 100, label: "Closed"),
+                    yDomain: nil, week: day.week, format: format)
+            } footer: {
+                DataTableDisclosure(rows: points.reversed().map { $0.dataRow(format) })
+            }
+        }
     }
 
     private func totalText(_ record: HabitRecord) -> String {

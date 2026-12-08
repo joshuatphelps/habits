@@ -66,7 +66,13 @@ SwiftUI previews use in-memory sample data (`PreviewData`). Open any view in `Pa
 - **Apple Health.** With "Save to Apple Health" on, each drink saves its hydrating amount as dietary water, plus dietary caffeine. The sample IDs are stored on the entry, so deleting or undoing an entry deletes those samples too. Permission is requested when you save such a habit, or at the first log.
 - **Activity rings.** A ring habit (Move, Exercise or Stand) completes itself from Apple Health. `RingSync` reads each day's ring and saves it as an entry (progress, plus "320 of 500 Cal"). It refreshes at launch, when the app comes forward, on pull-to-refresh and, through HealthKit background delivery, when the watch syncs. Days without watch data count as neither done nor missed. A new ring habit starts 30 days back so its history shows up straight away. Move-time mode is supported.
 - **Groups** are collapsible sections. Habits can be reordered with Edit, and swiped to edit or archive. Archived habits keep their history and can be restored from Settings.
-- **Detail** shows current and best streak, the last-30-days rate, and a 5-week calendar. Tap a past day to back-fill a check habit.
+- **Detail** shows current and best streak, the last-30-days rate, a history chart (weekly completion for check habits, 30 days of totals or ring progress otherwise) and a 5-week calendar. Tap a past day to back-fill a check habit.
+- **Stats tab.** Pick 7 days, 30 days, 90 days or All. It shows average score, perfect days, the share of due habits done, and the top running streak. Below that:
+  - a score chart: daily bars, or weekly averages from 90 days up, with a dashed average line (drag to read a day);
+  - a month calendar coloured by score (tap a day for its breakdown);
+  - each habit's completion rate and streak;
+  - charts for amounts and activity rings against their goals.
+  Every chart has a "Show data" list, and its marks are labelled for VoiceOver.
 - **Settings:** the hour your day starts (for late nights) and the first day of the week.
 
 ## Rules the engines implement
@@ -74,4 +80,5 @@ SwiftUI previews use in-memory sample data (`PreviewData`). Open any view in `Pa
 - **Days** are stored as `yyyy-MM-dd` keys, not timestamps. A "day starts at" hour (e.g. 3 am) decides which day a late-night tap belongs to.
 - **Schedules:** daily, chosen weekdays, or N times per week. A habit is done at most once per day.
 - **Streaks:** one missed scheduled day is forgiven, and two in a row reset the streak. The number of forgiven misses is set per habit. N-per-week habits count weeks that hit N. Today, and the current week, never count as misses until they are over. Pauses never break a streak.
+- **Completion rate (Stats):** for daily and weekday habits, scheduled days done ÷ scheduled days. For N-per-week habits, weeks that hit N ÷ weeks that could have. Today, and the current week, count only once they are done.
 - **Daily score (0–100):** 80 points come from completion, with partial credit for counters. N-per-week habits count only on days they are done or on a "must-do" day. 20 points come from streaks of 2 or more that are still alive. A part with nothing to measure drops out, and the other is scaled to 100.

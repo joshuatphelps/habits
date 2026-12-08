@@ -16,9 +16,11 @@ enum PreviewData {
         }
     }
 
+    /// About 90 days of history with realistic gaps, so Stats previews
+    /// show real charts. Deterministic, so previews don't jump around.
     static func populate(_ context: ModelContext) {
         let today = DayKey(date: .now)
-        let start = today.adding(days: -20)
+        let history = Array(0...90)
 
         let morning = HabitGroup(name: "Morning", symbol: "sunrise.fill", colorToken: "orange", sortOrder: 0)
         let health = HabitGroup(name: "Health", symbol: "heart.fill", colorToken: "pink", sortOrder: 1)
@@ -27,8 +29,8 @@ enum PreviewData {
         context.insert(health)
 
         func habit(_ name: String, _ symbol: String, _ tint: String, kind: HabitKind = .check,
-                   group: HabitGroup?, order: Int) -> Habit {
-            let habit = Habit(name: name, kind: kind, startDay: start, sortOrder: order)
+                   group: HabitGroup?, order: Int, startDaysAgo: Int = 90) -> Habit {
+            let habit = Habit(name: name, kind: kind, startDay: today.adding(days: -startDaysAgo), sortOrder: order)
             habit.symbol = symbol
             habit.colorToken = tint
             context.insert(habit)
@@ -45,25 +47,32 @@ enum PreviewData {
         }
 
         let meditate = habit("Meditate", "figure.mind.and.body", "purple", group: morning, order: 0)
-        log(meditate, daysAgo: Array(1...9))
+        // A strong recent run, patchier further back.
+        log(meditate, daysAgo: history.filter { $0 >= 1 && ($0 <= 12 || $0 % 4 != 0) })
 
         let read = habit("Read 20 minutes", "book.fill", "orange", group: morning, order: 1)
-        log(read, daysAgo: [0, 1, 2, 4, 5])
+        log(read, daysAgo: history.filter { $0 % 3 != 2 && !(40...47).contains($0) })
 
         let water = habit("Water", "drop.fill", "cyan", kind: .counter, group: health, order: 0)
         water.target = 64
         water.unit = "oz"
         water.quickAddAmount = 8
         water.isHydration = true
-        log(water, daysAgo: [0, 0, 0], value: 8)
+        for offset in history {
+            // 3 to 9 glasses, varying through the week.
+            let glasses = offset == 0 ? 3 : 3 + (offset * 7 + offset / 5) % 7
+            log(water, daysAgo: Array(repeating: offset, count: glasses), value: 8)
+        }
 
-        let lift = habit("Lift", "dumbbell.fill", "green", group: health, order: 1)
+        let lift = habit("Lift", "dumbbell.fill", "green", group: health, order: 1, startDaysAgo: 60)
         lift.schedule = .timesPerWeek(3)
-        log(lift, daysAgo: [1, 3])
+        log(lift, daysAgo: (1...60).filter { $0 % 7 == 1 || $0 % 7 == 3 || ($0 % 7 == 5 && $0 % 14 != 5) })
 
         let move = habit("Move ring", "flame.fill", "red", kind: .ring, group: health, order: 2)
         move.ring = .move
-        for (offset, calories) in [(0, 320.0), (1, 540), (2, 610), (4, 505)] {
+        // No watch data for a week in the middle: those days show as gaps.
+        for offset in history where !(20...26).contains(offset) {
+            let calories = 300 + Double((offset * 37) % 380)
             let entry = HabitEntry(day: today.adding(days: -offset), value: calories / 500,
                                    rawAmount: calories, source: .health)
             entry.goalAmount = 500
@@ -72,8 +81,9 @@ enum PreviewData {
             entry.habit = move
         }
 
-        let floss = habit("Floss", "sparkles", "teal", group: nil, order: 0)
+        let floss = habit("Floss", "sparkles", "teal", group: nil, order: 0, startDaysAgo: 30)
         floss.schedule = .weekdays([.monday, .wednesday, .friday])
+        log(floss, daysAgo: (1...30).filter { $0 % 2 == 0 })
 
         try? context.save()
     }

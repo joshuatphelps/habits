@@ -24,7 +24,7 @@ struct HabitsApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TodayView()
+            RootView()
                 .environment(\.healthStore, health)
                 .environment(\.ringSync, ringSync)
         }

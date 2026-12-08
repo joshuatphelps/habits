@@ -42,8 +42,27 @@ public struct ScoreEngine: Sendable {
     }
 
     public func score(on day: DayKey, habits: [HabitRecord], dayIsOver: Bool) -> DayScore? {
-        let schedule = ScheduleEngine(week: week)
         let streaks = StreakEngine(week: week)
+        return score(
+            on: day, habits: habits,
+            streakGoingIn: { index in
+                streaks.streak(for: habits[index], asOf: day.adding(days: -1), dayIsOver: true)
+            },
+            streakAtEnd: { index in
+                streaks.streak(for: habits[index], asOf: day, dayIsOver: dayIsOver)
+            })
+    }
+
+    /// The scoring rules, with the streaks supplied by the caller so a range
+    /// of days can share one streak pass (see `StatsEngine`). Each closure
+    /// gets an index into `habits`.
+    func score(
+        on day: DayKey,
+        habits: [HabitRecord],
+        streakGoingIn: (Int) -> Streak,
+        streakAtEnd: (Int) -> Streak
+    ) -> DayScore? {
+        let schedule = ScheduleEngine(week: week)
 
         var credit = 0.0
         var possible = 0.0
@@ -52,7 +71,7 @@ public struct ScoreEngine: Sendable {
         var atStake = 0
         var kept = 0
 
-        for habit in habits where habit.weight > 0 && habit.isActive(on: day) {
+        for (index, habit) in habits.enumerated() where habit.weight > 0 && habit.isActive(on: day) {
             let counts: Bool
             switch habit.schedule {
             case .timesPerWeek:
@@ -67,10 +86,9 @@ public struct ScoreEngine: Sendable {
                 if habit.isCompleted(on: day) { completed += 1 }
             }
 
-            let goingIn = streaks.streak(for: habit, asOf: day.adding(days: -1), dayIsOver: true)
-            if goingIn.current >= 2 {
+            if streakGoingIn(index).current >= 2 {
                 atStake += 1
-                if streaks.streak(for: habit, asOf: day, dayIsOver: dayIsOver).isAlive {
+                if streakAtEnd(index).isAlive {
                     kept += 1
                 }
             }

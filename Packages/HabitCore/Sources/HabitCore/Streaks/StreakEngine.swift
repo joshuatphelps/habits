@@ -43,6 +43,101 @@ public struct StreakEngine: Sendable {
         }
     }
 
+    /// The streak at the end of every day from `start` through `end`, each
+    /// equal to `streak(for:asOf:day, dayIsOver: true)`, from one forward pass
+    /// instead of one walk per day. Days before the habit starts are left out
+    /// (their streak is zero).
+    public func endOfDaySeries(for habit: HabitRecord, from start: DayKey, through end: DayKey) -> [DayKey: Streak] {
+        guard end >= habit.startDay, start <= end else { return [:] }
+        switch habit.schedule {
+        case .timesPerWeek(let target):
+            return weeklySeries(habit, target: target, from: start, through: end)
+        case .daily, .weekdays:
+            return dailySeries(habit, from: start, through: end)
+        }
+    }
+
+    private struct Tally {
+        var current = 0
+        var best = 0
+        var misses = 0
+
+        mutating func hit() {
+            current += 1
+            misses = 0
+            best = max(best, current)
+        }
+
+        mutating func miss(grace: Int) {
+            misses += 1
+            if misses > grace { current = 0 }
+        }
+    }
+
+    private func dailySeries(_ habit: HabitRecord, from start: DayKey, through end: DayKey) -> [DayKey: Streak] {
+        let schedule = ScheduleEngine(week: week)
+        var tally = Tally()
+        var series: [DayKey: Streak] = [:]
+        series.reserveCapacity(max(0, start.days(until: end) + 1))
+        for day in DayKey.days(from: habit.startDay, through: end) {
+            if schedule.isScheduled(habit, on: day) {
+                if habit.isCompleted(on: day) {
+                    tally.hit()
+                } else {
+                    tally.miss(grace: habit.graceMisses)
+                }
+            }
+            if day >= start {
+                series[day] = Streak(current: tally.current, best: tally.best, unit: .days)
+            }
+        }
+        return series
+    }
+
+    private func weeklySeries(
+        _ habit: HabitRecord, target: Int, from start: DayKey, through end: DayKey
+    ) -> [DayKey: Streak] {
+        var finished = Tally()
+        var series: [DayKey: Streak] = [:]
+        let lastWeekStart = week.startOfWeek(containing: end)
+        var weekStart = week.startOfWeek(containing: habit.startDay)
+        while weekStart <= lastWeekStart {
+            let weekEnd = weekStart.adding(days: 6)
+            if weekEnd >= start {
+                // The streak partway through this week, as `weeklyStreak` sees it.
+                var activeSoFar = 0
+                var completedSoFar = 0
+                for offset in 0..<7 {
+                    let day = weekStart.adding(days: offset)
+                    guard day <= end else { break }
+                    if habit.isActive(on: day) {
+                        activeSoFar += 1
+                        if habit.isCompleted(on: day) { completedSoFar += 1 }
+                    }
+                    guard day >= start, day >= habit.startDay else { continue }
+                    var tally = finished
+                    if completedSoFar >= target {
+                        tally.hit()
+                    } else if day == weekEnd && activeSoFar == 7 {
+                        tally.miss(grace: habit.graceMisses)
+                    }
+                    series[day] = Streak(current: tally.current, best: tally.best, unit: .weeks)
+                }
+            }
+            // Fold the whole week in before moving on.
+            let days = (0..<7).map { weekStart.adding(days: $0) }
+            let active = days.filter { habit.isActive(on: $0) }
+            let completed = active.filter { habit.isCompleted(on: $0) }.count
+            if completed >= target {
+                finished.hit()
+            } else if active.count == 7 {
+                finished.miss(grace: habit.graceMisses)
+            }
+            weekStart = weekStart.adding(days: 7)
+        }
+        return series
+    }
+
     private func dailyStreak(_ habit: HabitRecord, asOf: DayKey, dayIsOver: Bool) -> Streak {
         let schedule = ScheduleEngine(week: week)
         var current = 0

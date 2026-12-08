@@ -35,7 +35,7 @@ public struct TodayView: View {
 
     public var body: some View {
         let day = self.day
-        let records = Dictionary(uniqueKeysWithValues: habits.map { ($0.persistentModelID, $0.record()) })
+        let records = Dictionary(uniqueKeysWithValues: habits.map { ($0.persistentModelID, $0.record(asOf: day.today)) })
 
         NavigationStack {
             List {
@@ -151,7 +151,7 @@ public struct TodayView: View {
     private func row(
         _ habit: Habit, day: DayContext, records: [PersistentIdentifier: HabitRecord]
     ) -> some View {
-        let record = records[habit.persistentModelID] ?? habit.record()
+        let record = records[habit.persistentModelID] ?? habit.record(asOf: day.today)
         return NavigationLink(value: habit) {
             HabitRow(
                 habit: habit,

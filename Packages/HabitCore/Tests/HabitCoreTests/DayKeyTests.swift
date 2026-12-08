@@ -68,6 +68,41 @@ struct DayKeyTests {
         #expect(DayKey(date: lateNight, timeZone: utc, dayStartHour: 3) == d("2026-12-09"))
     }
 
+    @Test func matchesFoundationCalendarOverManyYears() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(secondsFromGMT: 0))
+        let origin = try #require(calendar.date(from: DateComponents(year: 1990, month: 1, day: 1)))
+        let start = d("1990-01-01")
+        for offset in stride(from: 0, to: 20_000, by: 2) {
+            let date = try #require(calendar.date(byAdding: .day, value: offset, to: origin))
+            let parts = calendar.dateComponents([.year, .month, .day, .weekday], from: date)
+            let key = start.adding(days: offset)
+            #expect(key == DayKey(year: parts.year!, month: parts.month!, day: parts.day!))
+            #expect(key.weekday.rawValue == parts.weekday)
+            #expect(start.days(until: key) == offset)
+            #expect(DayKey(ordinal: key.ordinal) == key)
+        }
+    }
+
+    @Test func ordinalStartsAtTheUnixEpoch() {
+        #expect(d("1970-01-01").ordinal == 0)
+        #expect(d("1970-01-01").weekday == .thursday)
+        #expect(d("1969-12-31").ordinal == -1)
+        #expect(DayKey(ordinal: 20_794) == d("2026-12-07"))
+    }
+
+    @Test func movesByMonths() {
+        #expect(d("2026-01-31").adding(months: 1) == d("2026-02-28"))
+        #expect(d("2028-01-31").adding(months: 1) == d("2028-02-29"))
+        #expect(d("2026-12-08").adding(months: 1) == d("2027-01-08"))
+        #expect(d("2026-03-15").adding(months: -14) == d("2025-01-15"))
+        #expect(d("2026-12-08").startOfMonth == d("2026-12-01"))
+        #expect(DayKey.daysInMonth(year: 2026, month: 2) == 28)
+        #expect(DayKey.daysInMonth(year: 2000, month: 2) == 29)
+        #expect(DayKey.daysInMonth(year: 2100, month: 2) == 28)
+        #expect(DayKey.daysInMonth(year: 2026, month: 11) == 30)
+    }
+
     @Test func codesAsAPlainString() throws {
         let data = try JSONEncoder().encode([d("2026-12-08")])
         #expect(String(decoding: data, as: UTF8.self) == #"["2026-12-08"]"#)
