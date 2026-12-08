@@ -63,6 +63,14 @@ enum PreviewData {
 
         let move = habit("Move ring", "flame.fill", "red", kind: .ring, group: health, order: 2)
         move.ring = .move
+        for (offset, calories) in [(0, 320.0), (1, 540), (2, 610), (4, 505)] {
+            let entry = HabitEntry(day: today.adding(days: -offset), value: calories / 500,
+                                   rawAmount: calories, source: .health)
+            entry.goalAmount = 500
+            entry.unitLabel = "Cal"
+            context.insert(entry)
+            entry.habit = move
+        }
 
         let floss = habit("Floss", "sparkles", "teal", group: nil, order: 0)
         floss.schedule = .weekdays([.monday, .wednesday, .friday])

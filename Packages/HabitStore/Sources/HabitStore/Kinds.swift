@@ -11,20 +11,6 @@ public enum HabitKind: String, CaseIterable, Codable, Sendable {
     case ring
 }
 
-public enum ActivityRing: String, CaseIterable, Codable, Sendable {
-    case move
-    case exercise
-    case stand
-
-    public var title: String {
-        switch self {
-        case .move: return "Move"
-        case .exercise: return "Exercise"
-        case .stand: return "Stand"
-        }
-    }
-}
-
 public enum ScheduleKind: String, CaseIterable, Codable, Sendable {
     case daily
     case weekdays

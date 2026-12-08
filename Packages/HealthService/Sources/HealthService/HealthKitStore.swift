@@ -2,11 +2,13 @@
 import Foundation
 import HabitCore
 import HealthKit
+import os
 
-/// Writes drinks to Apple Health. Activity-ring reads join in the next phase.
+/// Writes drinks to Apple Health and reads activity rings.
 public final class HealthKitStore: HealthStoring, @unchecked Sendable {
     // HKHealthStore is thread-safe; Apple recommends one per app.
     private let store = HKHealthStore()
+    private let isObserving = OSAllocatedUnfairLock(initialState: false)
 
     public init() {}
 
@@ -69,6 +71,116 @@ public final class HealthKitStore: HealthStoring, @unchecked Sendable {
               let unit = units[Self.water]
         else { return nil }
         return VolumeUnit.allCases.first { $0.healthUnit == unit }
+    }
+}
+
+// MARK: - Activity rings
+
+extension HealthKitStore {
+    private static var activityReadTypes: Set<HKObjectType> {
+        [
+            HKObjectType.activitySummaryType(),
+            HKQuantityType(.activeEnergyBurned),
+            HKQuantityType(.appleExerciseTime),
+            HKQuantityType(.appleMoveTime),
+            HKCategoryType(.appleStandHour),
+        ]
+    }
+
+    /// Sample types whose changes mean the rings moved.
+    private static var observedTypes: [HKSampleType] {
+        [
+            HKQuantityType(.activeEnergyBurned),
+            HKQuantityType(.appleExerciseTime),
+            HKCategoryType(.appleStandHour),
+        ]
+    }
+
+    public func requestActivityAuthorization() async throws {
+        guard isAvailable else { return }
+        try await store.requestAuthorization(toShare: [], read: Self.activityReadTypes)
+    }
+
+    public func activity(from start: DayKey, through end: DayKey) async throws -> [ActivityDay] {
+        guard isAvailable, start <= end else { return [] }
+        let calendar: Calendar = {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .current
+            return calendar
+        }()
+        var startComponents = DateComponents(year: start.year, month: start.month, day: start.day)
+        startComponents.calendar = calendar
+        var endComponents = DateComponents(year: end.year, month: end.month, day: end.day)
+        endComponents.calendar = calendar
+        let predicate = HKQuery.predicate(forActivitySummariesBetweenStart: startComponents, end: endComponents)
+
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[ActivityDay], any Error>) in
+            let query = HKActivitySummaryQuery(predicate: predicate) { _, summaries, error in
+                if let error {
+                    if let healthError = error as? HKError, healthError.code == .errorNoData {
+                        continuation.resume(returning: [])
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                    return
+                }
+                let days = (summaries ?? []).compactMap { Self.activityDay(from: $0, calendar: calendar) }
+                continuation.resume(returning: days)
+            }
+            store.execute(query)
+        }
+    }
+
+    public func observeActivityChanges(_ onChange: @escaping @Sendable () -> Void) async {
+        guard isAvailable else { return }
+        let first = isObserving.withLock { started in
+            if started { return false }
+            started = true
+            return true
+        }
+        guard first else { return }
+
+        for type in Self.observedTypes {
+            let query = HKObserverQuery(sampleType: type, predicate: nil) { _, completion, error in
+                if error == nil { onChange() }
+                // Tells HealthKit the update was handled, so background delivery continues.
+                completion()
+            }
+            store.execute(query)
+            // Needs the HealthKit background-delivery entitlement. Fails quietly
+            // until read access is granted.
+            try? await store.enableBackgroundDelivery(for: type, frequency: .immediate)
+        }
+    }
+
+    static func activityDay(from summary: HKActivitySummary, calendar: Calendar) -> ActivityDay? {
+        let parts = summary.dateComponents(for: calendar)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+
+        let move: RingReading
+        if summary.activityMoveMode == .appleMoveTime {
+            move = RingReading(
+                value: summary.appleMoveTime.doubleValue(for: .minute()),
+                goal: summary.appleMoveTimeGoal.doubleValue(for: .minute()),
+                unit: "min")
+        } else {
+            move = RingReading(
+                value: summary.activeEnergyBurned.doubleValue(for: .kilocalorie()),
+                goal: summary.activeEnergyBurnedGoal.doubleValue(for: .kilocalorie()),
+                unit: "Cal")
+        }
+        let exercise = RingReading(
+            value: summary.appleExerciseTime.doubleValue(for: .minute()),
+            goal: summary.exerciseTimeGoal?.doubleValue(for: .minute()) ?? 30,
+            unit: "min")
+        let stand = RingReading(
+            value: summary.appleStandHours.doubleValue(for: .count()),
+            goal: summary.standHoursGoal?.doubleValue(for: .count()) ?? 12,
+            unit: "hr")
+
+        return ActivityDay(
+            day: DayKey(year: year, month: month, day: day),
+            move: move, exercise: exercise, stand: stand)
     }
 }
 

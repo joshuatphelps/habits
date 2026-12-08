@@ -24,7 +24,7 @@ Dependencies only flow downward: `AppFeatures` → `DesignSystem`, `HabitStore` 
 
 - Xcode 26 or later, which gives Swift 6.2 and the iOS 26 SDK
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
-- An iPhone on iOS 26 with a paired Apple Watch, to test activity rings (later phase)
+- An iPhone on iOS 26 with a paired Apple Watch, to test activity rings (the simulator has no ring data)
 
 ## Build and run (Mac)
 
@@ -64,6 +64,7 @@ SwiftUI previews use in-memory sample data (`PreviewData`). Open any view in `Pa
 - **One tap, on a button.** Each row has a trailing button: a circle for check habits, and "+" with a progress ring for counters. Only that button completes the habit or logs an amount. Tapping the rest of the row opens the habit's detail screen. Every change shows an Undo toast for 4 seconds.
 - **Drinks.** A counter with "Track drinks" on is a hydration habit. Tapping "+" logs the first drink type (Water) at the quick-add amount. Long-pressing "+" opens a sheet where you pick a drink, an amount and a time, and see or delete today's entries. Each drink type has a hydration % (coffee ≈ 90%), and only that share counts toward the goal. It also has optional caffeine per serving. Edit drink types in Settings → Drinks.
 - **Apple Health.** With "Save to Apple Health" on, each drink saves its hydrating amount as dietary water, plus dietary caffeine. The sample IDs are stored on the entry, so deleting or undoing an entry deletes those samples too. Permission is requested when you save such a habit, or at the first log.
+- **Activity rings.** A ring habit (Move, Exercise or Stand) completes itself from Apple Health. `RingSync` reads each day's ring and saves it as an entry (progress, plus "320 of 500 Cal"). It refreshes at launch, when the app comes forward, on pull-to-refresh and, through HealthKit background delivery, when the watch syncs. Days without watch data count as neither done nor missed. A new ring habit starts 30 days back so its history shows up straight away. Move-time mode is supported.
 - **Groups** are collapsible sections. Habits can be reordered with Edit, and swiped to edit or archive. Archived habits keep their history and can be restored from Settings.
 - **Detail** shows current and best streak, the last-30-days rate, and a 5-week calendar. Tap a past day to back-fill a check habit.
 - **Settings:** the hour your day starts (for late nights) and the first day of the week.

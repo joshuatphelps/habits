@@ -37,12 +37,28 @@ public protocol HealthStoring: Sendable {
 
     /// The volume unit the user picked in the Health app, if any.
     func preferredVolumeUnit() async -> VolumeUnit?
+
+    // MARK: Activity rings
+
+    /// Asks once for permission to read activity rings. Later calls return at once.
+    /// iOS never reveals whether read access was denied; denied just looks like no data.
+    func requestActivityAuthorization() async throws
+
+    /// Ring readings for each calendar day in the range that has data.
+    func activity(from start: DayKey, through end: DayKey) async throws -> [ActivityDay]
+
+    /// Calls `onChange` whenever new move, exercise or stand data arrives,
+    /// including in the background. Safe to call more than once.
+    func observeActivityChanges(_ onChange: @escaping @Sendable () -> Void) async
 }
 
 /// An in-memory stand-in for HealthKit.
 public actor MockHealthStore: HealthStoring {
     public private(set) var samples: [UUID: DrinkSample] = [:]
     public private(set) var authorizationRequests = 0
+    public private(set) var activityAuthorizationRequests = 0
+    public private(set) var activityDays: [ActivityDay] = []
+    private var activityObservers: [@Sendable () -> Void] = []
     private let failSaves: Bool
 
     public init(failSaves: Bool = false) {
@@ -69,6 +85,27 @@ public actor MockHealthStore: HealthStoring {
     }
 
     public func preferredVolumeUnit() async -> VolumeUnit? { nil }
+
+    public func requestActivityAuthorization() async throws {
+        activityAuthorizationRequests += 1
+    }
+
+    public func activity(from start: DayKey, through end: DayKey) async throws -> [ActivityDay] {
+        activityDays.filter { start <= $0.day && $0.day <= end }
+    }
+
+    public func observeActivityChanges(_ onChange: @escaping @Sendable () -> Void) async {
+        activityObservers.append(onChange)
+    }
+
+    /// Test and preview hooks.
+    public func setActivity(_ days: [ActivityDay]) {
+        activityDays = days
+    }
+
+    public func simulateActivityChange() {
+        for observer in activityObservers { observer() }
+    }
 }
 
 public enum MockHealthError: Error {

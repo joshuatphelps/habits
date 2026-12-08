@@ -70,12 +70,14 @@ enum RowText {
         case .counter:
             parts.append("\(record.value(on: today).amountText) of \(habit.target.amountText) \(habit.unit)")
         case .ring:
-            // Filled in from HealthKit in phase 4.
-            if record.values[today] == nil {
-                parts.append("No data yet")
+            if let reading = habit.ringReading(on: today) {
+                parts.append("\(reading.value.amountText(maxFraction: 0)) of \(reading.goal.amountText(maxFraction: 0)) \(reading.unit)")
             } else {
-                parts.append("\(Int((record.progress(on: today) * 100).rounded()))% of \(habit.ring?.title ?? "ring") goal")
+                parts.append("No data yet")
             }
+            // Days without watch data are paused, which isn't worth a "Not today".
+            if let streak = ringStreakText(record: record, day: day) { parts.append(streak) }
+            return parts.joined(separator: " · ")
         }
 
         if let week = day.schedule.weekProgress(record, weekContaining: today) {
@@ -91,5 +93,10 @@ enum RowText {
         }
 
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private static func ringStreakText(record: HabitRecord, day: DayContext) -> String? {
+        let streak = day.streaks.streak(for: record, asOf: day.today)
+        return streak.current >= 2 ? "\(streak.current)-day streak" : nil
     }
 }

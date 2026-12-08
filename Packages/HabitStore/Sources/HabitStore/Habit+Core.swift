@@ -82,11 +82,18 @@ extension Habit {
     }
 
     /// A plain-value snapshot for the schedule, streak and score engines.
-    public func record() -> HabitRecord {
+    ///
+    /// Ring habits treat days with no Apple Watch data as paused, so a day
+    /// without the watch is neither done nor missed.
+    public func record(asOf today: DayKey = DayKey(date: .now)) -> HabitRecord {
         var values: [DayKey: Double] = [:]
         for entry in liveEntries {
             guard let day = entry.day else { continue }
             values[day, default: 0] += entry.value
+        }
+        var pauses = self.pauses
+        if kind == .ring {
+            pauses += DayRange.gaps(in: Set(values.keys), from: startDay, through: max(today, startDay))
         }
         return HabitRecord(
             id: id,
@@ -99,6 +106,15 @@ extension Habit {
             pauses: pauses,
             values: values
         )
+    }
+
+    /// Today's ring reading, if the habit is a ring habit and Health had data.
+    public func ringReading(on day: DayKey) -> RingReading? {
+        guard kind == .ring,
+              let entry = entries(on: day).first(where: { $0.source == .health }),
+              let value = entry.rawAmount, let goal = entry.goalAmount
+        else { return nil }
+        return RingReading(value: value, goal: goal, unit: entry.unitLabel)
     }
 }
 

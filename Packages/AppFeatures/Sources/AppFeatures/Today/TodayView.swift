@@ -10,6 +10,7 @@ public struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.healthStore) private var health
+    @Environment(\.ringSync) private var ringSync
 
     @Query(sort: \HabitGroup.sortOrder) private var groups: [HabitGroup]
     @Query(filter: #Predicate<Habit> { $0.archivedDayRaw == nil }, sort: \Habit.sortOrder)
@@ -45,6 +46,7 @@ public struct TodayView: View {
                 ungroupedSection(day: day, records: records)
             }
             .listStyle(.insetGrouped)
+            .refreshable { await ringSync?.refresh() }
             .overlay {
                 if habits.isEmpty { emptyState }
             }
@@ -65,9 +67,14 @@ public struct TodayView: View {
             }
             .animation(.snappy, value: undo.current?.id)
         }
-        .task { HabitSeeder.ensureDefaultDrinks(in: context) }
+        .task {
+            HabitSeeder.ensureDefaultDrinks(in: context)
+            await ringSync?.refresh()
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { now = .now }
+            guard phase == .active else { return }
+            now = .now
+            ringSync?.scheduleRefresh(after: .zero)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             now = .now

@@ -41,7 +41,7 @@ struct HabitDetailView: View {
                     }
                     GridRow {
                         StatTile(value: completionRateText(record), label: "Last 30 days")
-                        StatTile(value: totalText(record), label: habit.kind == .counter ? "Logged today" : "Days done")
+                        StatTile(value: totalText(record), label: totalLabel)
                     }
                 }
                 .listRowInsets(EdgeInsets())
@@ -93,6 +93,14 @@ struct HabitDetailView: View {
         }
     }
 
+    private var totalLabel: String {
+        switch habit.kind {
+        case .check: return "Days done"
+        case .counter: return "Logged today"
+        case .ring: return "Today"
+        }
+    }
+
     private var groupsForEditor: [HabitGroup] {
         let descriptor = FetchDescriptor<HabitGroup>(sortBy: [SortDescriptor(\.sortOrder)])
         return (try? context.fetch(descriptor)) ?? []
@@ -122,6 +130,10 @@ struct HabitDetailView: View {
     private func totalText(_ record: HabitRecord) -> String {
         if habit.kind == .counter {
             return "\(record.value(on: day.today).amountText) \(habit.unit)"
+        }
+        if habit.kind == .ring {
+            guard let reading = habit.ringReading(on: day.today) else { return "—" }
+            return "\(reading.value.amountText(maxFraction: 0)) \(reading.unit)"
         }
         return "\(record.values.keys.filter { record.isCompleted(on: $0) }.count)"
     }

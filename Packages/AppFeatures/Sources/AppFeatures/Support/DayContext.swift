@@ -19,6 +19,10 @@ struct DayContext: Equatable {
 extension Double {
     /// "8", "8.5", "2,000".
     var amountText: String {
-        formatted(.number.precision(.fractionLength(0...1)))
+        amountText(maxFraction: 1)
+    }
+
+    func amountText(maxFraction: Int) -> String {
+        formatted(.number.precision(.fractionLength(0...maxFraction)))
     }
 }

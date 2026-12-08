@@ -1,0 +1,111 @@
+import Foundation
+import HabitCore
+import HealthService
+import os
+import SwiftData
+
+private let logger = Logger(subsystem: "Habits", category: "RingSync")
+
+/// Keeps ring habits in step with Apple Health. It reads each day's ring
+/// readings and saves them as `.health` entries (value = progress, 1 = closed),
+/// so streaks, scores, history and widgets work offline and fast.
+@MainActor
+public final class RingSync {
+    private let context: ModelContext
+    private let health: any HealthStoring
+    private var refreshTask: Task<Void, Never>?
+    private var isObserving = false
+
+    /// How far back to read when refreshing.
+    public var lookbackDays = 60
+
+    public init(context: ModelContext, health: any HealthStoring) {
+        self.context = context
+        self.health = health
+    }
+
+    /// Starts listening for ring changes, including background deliveries.
+    /// Call once at launch, as HealthKit expects observers to be registered early.
+    public func startObserving() {
+        guard !isObserving else { return }
+        isObserving = true
+        let health = self.health
+        Task {
+            await health.observeActivityChanges { [weak self] in
+                Task { @MainActor in self?.scheduleRefresh() }
+            }
+        }
+    }
+
+    /// Coalesces bursts of changes (the watch syncs several samples at once).
+    public func scheduleRefresh(after delay: Duration = .seconds(2)) {
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self?.refresh()
+        }
+    }
+
+    /// Reads rings from Health and updates entries. Returns how many entries changed.
+    @discardableResult
+    public func refresh(today: DayKey = DayKey(date: .now)) async -> Int {
+        let habits = ringHabits()
+        guard let earliest = habits.map(\.startDay).min() else { return 0 }
+        let start = max(earliest, today.adding(days: -lookbackDays))
+        guard start <= today else { return 0 }
+        do {
+            try await health.requestActivityAuthorization()
+            let days = try await health.activity(from: start, through: today)
+            return apply(days, to: habits)
+        } catch {
+            logger.error("Reading activity rings failed: \(error.localizedDescription, privacy: .public)")
+            return 0
+        }
+    }
+
+    /// Creates or updates one `.health` entry per ring habit per day with data.
+    @discardableResult
+    func apply(_ days: [ActivityDay], to habits: [Habit]) -> Int {
+        var changes = 0
+        for habit in habits where !habit.isDeleted {
+            guard let ring = habit.ring else { continue }
+            for activity in days where activity.day >= habit.startDay {
+                guard let reading = activity.reading(for: ring), let progress = reading.progress else { continue }
+                if let entry = habit.entries(on: activity.day).first(where: { $0.source == .health }) {
+                    guard entry.value != progress || entry.rawAmount != reading.value
+                        || entry.goalAmount != reading.goal || entry.unitLabel != reading.unit
+                    else { continue }
+                    entry.value = progress
+                    entry.rawAmount = reading.value
+                    entry.goalAmount = reading.goal
+                    entry.unitLabel = reading.unit
+                } else {
+                    let entry = HabitEntry(day: activity.day, value: progress, rawAmount: reading.value, source: .health)
+                    entry.goalAmount = reading.goal
+                    entry.unitLabel = reading.unit
+                    context.insert(entry)
+                    entry.habit = habit
+                }
+                changes += 1
+            }
+        }
+        if changes > 0 { HabitActions(context: context).commit() }
+        return changes
+    }
+
+    /// Drops cached readings, e.g. after a habit switches to a different ring.
+    public func clearReadings(for habit: Habit) {
+        for entry in habit.liveEntries where entry.source == .health {
+            context.delete(entry)
+        }
+        HabitActions(context: context).commit()
+    }
+
+    private func ringHabits() -> [Habit] {
+        let ringKind = HabitKind.ring.rawValue
+        let descriptor = FetchDescriptor<Habit>(
+            predicate: #Predicate<Habit> { $0.kindRaw == ringKind && $0.archivedDayRaw == nil })
+        return (try? context.fetch(descriptor)) ?? []
+    }
+}

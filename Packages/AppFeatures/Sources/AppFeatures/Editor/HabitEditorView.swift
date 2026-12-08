@@ -110,6 +110,7 @@ struct HabitEditorView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.healthStore) private var health
+    @Environment(\.ringSync) private var ringSync
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
     @State private var draft: HabitDraft
@@ -248,7 +249,7 @@ struct HabitEditorView: View {
                     + (draft.writesToHealth ? " Drinks are saved to Apple Health as water and caffeine." : "")
             }
             return "Tap + to log the amount above. Done when you reach the goal."
-        case .ring: return "Completes itself when your Apple Watch ring closes."
+        case .ring: return "Completes itself when your Apple Watch ring closes, using Apple Health. Days without watch data don't count as misses. A new ring habit includes the last 30 days."
         }
     }
 
@@ -285,15 +286,26 @@ struct HabitEditorView: View {
     private func save() {
         let actions = HabitActions(context: context)
         let target: Habit
+        let previousRing = habit?.kind == .ring ? habit?.ring : nil
         if let habit {
             target = habit
         } else {
-            target = Habit(name: draft.trimmedName, kind: draft.kind, startDay: today,
+            // Ring habits start 30 days back, so recent history shows up right away.
+            let start = draft.kind == .ring ? today.adding(days: -30) : today
+            target = Habit(name: draft.trimmedName, kind: draft.kind, startDay: start,
                            sortOrder: actions.nextHabitSortOrder())
             context.insert(target)
         }
         draft.apply(to: target)
         actions.commit()
+        if let ringSync {
+            if previousRing != nil, previousRing != target.ring || target.kind != .ring {
+                ringSync.clearReadings(for: target)
+            }
+            if target.kind == .ring {
+                Task { await ringSync.refresh() }
+            }
+        }
         if target.writesToHealth, let health {
             // Ask now, while setting up, rather than on the first tap.
             Task { try? await health.requestDrinkAuthorization() }

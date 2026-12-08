@@ -83,6 +83,9 @@ public final class HabitEntry {
     public var sourceRaw: String = "manual"
     /// HealthKit sample UUIDs written for this entry, comma-separated.
     public var healthSampleIDsRaw: String = ""
+    /// For ring entries: the day's goal (500) and unit ("Cal"); `rawAmount` holds the value (320).
+    public var goalAmount: Double? = nil
+    public var unitLabel: String = ""
 
     public var habit: Habit?
     public var drinkType: DrinkType?

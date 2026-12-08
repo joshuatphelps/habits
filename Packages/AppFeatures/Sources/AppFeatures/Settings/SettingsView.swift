@@ -42,8 +42,11 @@ struct SettingsView: View {
 
                 Section {
                     if health?.isAvailable == true {
-                        Button("Allow Saving to Apple Health") {
+                        Button("Allow Saving Drinks to Apple Health") {
                             Task { try? await health?.requestDrinkAuthorization() }
+                        }
+                        Button("Allow Reading Activity Rings") {
+                            Task { try? await health?.requestActivityAuthorization() }
                         }
                     } else {
                         Text("Apple Health isn't available on this device.")
@@ -52,7 +55,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Apple Health")
                 } footer: {
-                    Text("Drink habits with \"Save to Apple Health\" on write water and caffeine to Health. iOS asks only once; to change access later, open Settings > Health > Data Access & Devices > Habits.")
+                    Text("Drink habits with \"Save to Apple Health\" on write water and caffeine to Health. Ring habits read your Move, Exercise and Stand rings. iOS asks only once; to change access later, open Settings > Health > Data Access & Devices > Habits.")
                 }
 
                 Section("Archived habits") {
