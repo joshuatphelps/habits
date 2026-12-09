@@ -11,6 +11,7 @@
 		31DF9D621CB9074BFE57B021 /* HealthService in Frameworks */ = {isa = PBXBuildFile; productRef = 20F5741833DEBEE317C4A275 /* HealthService */; };
 		7135C507308AEF69A692C155 /* HabitsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A30013455D0A76FE93024DF /* HabitsApp.swift */; };
 		F712133C21DE6DEBA8ECF3DE /* AppFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 8EF3B640E0CA381BAD953FC4 /* AppFeatures */; };
+		D1A0C0DE00000000000A55E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -89,6 +90,7 @@
 			buildPhases = (
 				6C7EBF235A7C89D6AB679B52 /* Sources */,
 				3865CECCC32E4E7E0AEBC797 /* Frameworks */,
+				D1A0C0DE00000000000B0C55 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -144,6 +146,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		D1A0C0DE00000000000B0C55 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1A0C0DE00000000000A55E7 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		6C7EBF235A7C89D6AB679B52 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -165,7 +178,7 @@
 				DEVELOPMENT_TEAM = M72V78HM85;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Habits/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Steady;
+				INFOPLIST_KEY_CFBundleDisplayName = $teady;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -189,7 +202,7 @@
 				DEVELOPMENT_TEAM = M72V78HM85;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Habits/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Steady;
+				INFOPLIST_KEY_CFBundleDisplayName = $teady;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
 				LD_RUNPATH_SEARCH_PATHS = (
