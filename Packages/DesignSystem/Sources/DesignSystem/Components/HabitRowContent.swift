@@ -5,6 +5,7 @@ public struct HabitRowContent<Leading: View, Trailing: View>: View {
     private let leading: Leading
     private let title: String
     private let subtitle: String?
+    private let streak: StreakBadge?
     private let tint: Color
     private let isDimmed: Bool
     private let trailing: Trailing
@@ -13,6 +14,7 @@ public struct HabitRowContent<Leading: View, Trailing: View>: View {
     public init(
         title: String,
         subtitle: String? = nil,
+        streak: StreakBadge? = nil,
         tint: Color,
         isDimmed: Bool = false,
         @ViewBuilder leading: () -> Leading,
@@ -21,6 +23,7 @@ public struct HabitRowContent<Leading: View, Trailing: View>: View {
         self.leading = leading()
         self.title = title
         self.subtitle = subtitle
+        self.streak = streak
         self.tint = tint
         self.isDimmed = isDimmed
         self.trailing = trailing()
@@ -30,9 +33,12 @@ public struct HabitRowContent<Leading: View, Trailing: View>: View {
         HStack(spacing: Spacing.m) {
             leading
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                Text(title)
-                    .font(.dsRowTitle)
-                    .foregroundStyle(.primary)
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+                    Text(title)
+                        .font(.dsRowTitle)
+                        .foregroundStyle(.primary)
+                    if let streak { streak }
+                }
                 if let subtitle {
                     Text(subtitle)
                         .font(.dsRowSubtitle)
@@ -53,11 +59,12 @@ extension HabitRowContent where Leading == HabitIcon {
         symbol: String,
         title: String,
         subtitle: String? = nil,
+        streak: StreakBadge? = nil,
         tint: Color,
         isDimmed: Bool = false,
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.init(title: title, subtitle: subtitle, tint: tint, isDimmed: isDimmed) {
+        self.init(title: title, subtitle: subtitle, streak: streak, tint: tint, isDimmed: isDimmed) {
             HabitIcon(symbol: symbol, tint: tint)
         } trailing: {
             trailing()
@@ -67,7 +74,7 @@ extension HabitRowContent where Leading == HabitIcon {
 
 #Preview {
     List {
-        HabitRowContent(symbol: "book.fill", title: "Read 20 minutes", subtitle: "5-day streak", tint: .orange) {
+        HabitRowContent(symbol: "book.fill", title: "Read 20 minutes", streak: StreakBadge(count: 5), tint: .orange) {
             CompletionButton(isComplete: true, tint: .orange, accessibilityLabel: "Read") {}
         }
         HabitRowContent(symbol: "drop.fill", title: "Water", subtitle: "24 of 64 oz", tint: .cyan) {

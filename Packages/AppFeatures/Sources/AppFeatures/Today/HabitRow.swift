@@ -23,6 +23,7 @@ struct HabitRow: View {
         HabitRowContent(
             title: habit.name,
             subtitle: RowText.subtitle(habit: habit, record: record, day: day),
+            streak: streakBadge,
             tint: tint,
             isDimmed: !isScheduledToday && !record.isCompleted(on: day.today)
         ) {
@@ -30,6 +31,12 @@ struct HabitRow: View {
         } trailing: {
             trailing
         }
+    }
+
+    private var streakBadge: StreakBadge? {
+        let streak = day.streaks.streak(for: record, asOf: day.today)
+        guard streak.current > 0 else { return nil }
+        return StreakBadge(count: streak.current, unit: streak.unit == .weeks ? .weeks : .days)
     }
 
     @ViewBuilder private var leading: some View {
@@ -89,7 +96,6 @@ enum RowText {
                 parts.append("No data yet")
             }
             // Days without watch data are paused, which isn't worth a "Not today".
-            if let streak = ringStreakText(record: record, day: day) { parts.append(streak) }
             return parts.joined(separator: " · ")
         }
 
@@ -99,17 +105,6 @@ enum RowText {
             parts.append("Not today")
         }
 
-        let streak = day.streaks.streak(for: record, asOf: today)
-        if streak.current >= 2 {
-            let unit = streak.unit == .days ? "day" : "week"
-            parts.append("\(streak.current)-\(unit) streak")
-        }
-
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private static func ringStreakText(record: HabitRecord, day: DayContext) -> String? {
-        let streak = day.streaks.streak(for: record, asOf: day.today)
-        return streak.current >= 2 ? "\(streak.current)-day streak" : nil
     }
 }
