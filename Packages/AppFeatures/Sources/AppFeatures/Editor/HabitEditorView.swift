@@ -114,6 +114,7 @@ struct HabitEditorView: View {
     @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
     @State private var draft: HabitDraft
     @State private var confirmDelete = false
+    @State private var isSaving = false
 
     init(habit: Habit?, today: DayKey, groups: [HabitGroup]) {
         self.habit = habit
@@ -190,8 +191,8 @@ struct HabitEditorView: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
-                        .disabled(!draft.isValid)
+                    Button("Save") { Task { await save() } }
+                        .disabled(!draft.isValid || isSaving)
                 }
             }
         }
@@ -278,7 +279,9 @@ struct HabitEditorView: View {
         }
     }
 
-    private func save() {
+    private func save() async {
+        guard !isSaving else { return }
+        isSaving = true
         let actions = HabitActions(context: context)
         let target: Habit
         let previousRing = habit?.kind == .ring ? habit?.ring : nil
@@ -293,6 +296,19 @@ struct HabitEditorView: View {
         }
         draft.apply(to: target)
         actions.commit()
+
+        // Ask for Health access while this sheet is still up. HealthKit can't
+        // present its prompt while the sheet is animating away, so asking after
+        // dismiss() silently shows nothing. Later calls return at once.
+        if let health {
+            if target.kind == .ring {
+                try? await health.requestActivityAuthorization()
+            }
+            if target.writesToHealth {
+                try? await health.requestDrinkAuthorization()
+            }
+        }
+
         if let ringSync {
             if previousRing != nil, previousRing != target.ring || target.kind != .ring {
                 ringSync.clearReadings(for: target)
@@ -300,10 +316,6 @@ struct HabitEditorView: View {
             if target.kind == .ring {
                 Task { await ringSync.refresh() }
             }
-        }
-        if target.writesToHealth, let health {
-            // Ask now, while setting up, rather than on the first tap.
-            Task { try? await health.requestDrinkAuthorization() }
         }
         dismiss()
     }
