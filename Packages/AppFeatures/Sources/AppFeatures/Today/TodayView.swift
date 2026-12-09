@@ -46,7 +46,6 @@ public struct TodayView: View {
                 ungroupedSection(day: day, records: records)
             }
             .listStyle(.insetGrouped)
-            .refreshable { await ringSync?.refresh() }
             .overlay {
                 if habits.isEmpty { emptyState }
             }
