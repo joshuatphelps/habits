@@ -59,3 +59,42 @@ public struct TodayScore: Sendable {
         return todayStart > now ? todayStart : calendar.date(byAdding: .day, value: 1, to: todayStart) ?? now
     }
 }
+
+/// Today's water so far, for the first drink-tracking habit.
+public struct TodayWater: Sendable {
+    public var name: String
+    public var symbol: String
+    public var colorToken: String
+    /// The hydrating amount logged today, in `unit`.
+    public var amount: Double
+    public var target: Double
+    public var unit: String
+    public var drinks: Int
+
+    public var progress: Double { target > 0 ? amount / target : 0 }
+
+    public init(name: String, symbol: String, colorToken: String,
+                amount: Double, target: Double, unit: String, drinks: Int) {
+        self.name = name
+        self.symbol = symbol
+        self.colorToken = colorToken
+        self.amount = amount
+        self.target = target
+        self.unit = unit
+        self.drinks = drinks
+    }
+
+    /// Nil when there is no active drink-tracking habit.
+    public static func load(from context: ModelContext, now: Date = .now) -> TodayWater? {
+        let today = DayKey(date: now, dayStartHour: SharedSettings.dayStartHour)
+        let descriptor = FetchDescriptor<Habit>(
+            predicate: #Predicate { $0.archivedDayRaw == nil && $0.isHydration },
+            sortBy: [SortDescriptor(\.sortOrder)])
+        guard let habit = try? context.fetch(descriptor).first else { return nil }
+        let entries = habit.entries(on: today)
+        return TodayWater(
+            name: habit.name, symbol: habit.symbol, colorToken: habit.colorToken,
+            amount: entries.reduce(0) { $0 + $1.value },
+            target: habit.target, unit: habit.unit, drinks: entries.count)
+    }
+}

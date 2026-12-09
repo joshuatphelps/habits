@@ -16,6 +16,8 @@
 		A1B2C3D4E5F6000000000015 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6000000000014 /* DesignSystem */; };
 		D1A0C0DE00000000000A55E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */; };
 		F712133C21DE6DEBA8ECF3DE /* AppFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 8EF3B640E0CA381BAD953FC4 /* AppFeatures */; };
+		A1B2C3D4E5F6000000000021 /* HabitsWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000020 /* HabitsWidgetBundle.swift */; };
+		A1B2C3D4E5F6000000000023 /* WaterWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000022 /* WaterWidget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -57,6 +59,8 @@
 		B1175F72F92E6F2C6444DDFA /* DesignSystem */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DesignSystem; path = Packages/DesignSystem; sourceTree = SOURCE_ROOT; };
 		CB71FC683723B421A43C92AD /* $teady.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = $teady.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000020 /* HabitsWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsWidgetBundle.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6000000000022 /* WaterWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -107,6 +111,8 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D4E5F6000000000009 /* ScoreWidget.swift */,
+				A1B2C3D4E5F6000000000022 /* WaterWidget.swift */,
+				A1B2C3D4E5F6000000000020 /* HabitsWidgetBundle.swift */,
 				A1B2C3D4E5F600000000000C /* Info.plist */,
 				A1B2C3D4E5F600000000000D /* HabitsWidgets.entitlements */,
 			);
@@ -255,6 +261,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1B2C3D4E5F600000000000A /* ScoreWidget.swift in Sources */,
+				A1B2C3D4E5F6000000000023 /* WaterWidget.swift in Sources */,
+				A1B2C3D4E5F6000000000021 /* HabitsWidgetBundle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
