@@ -20,6 +20,8 @@ struct HabitsApp: App {
         // HealthKit expects observer queries to be registered at launch, so
         // background deliveries find them when iOS wakes the app.
         ringSync.startObserving()
+        // Widgets can't read the app's own defaults, so copy the day settings over.
+        SharedSettings.publish()
     }
 
     var body: some Scene {

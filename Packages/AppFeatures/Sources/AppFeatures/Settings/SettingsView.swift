@@ -3,6 +3,7 @@ import HabitStore
 import HealthService
 import SwiftData
 import SwiftUI
+import WidgetKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -79,6 +80,14 @@ struct SettingsView: View {
                 }
             }
         }
+        .onChange(of: dayStartHour) { publishToWidgets() }
+        .onChange(of: firstWeekdayRaw) { publishToWidgets() }
+    }
+
+    /// Widgets read a copy of these settings from the App Group.
+    private func publishToWidgets() {
+        SharedSettings.publish()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     private func hourText(_ hour: Int) -> String {

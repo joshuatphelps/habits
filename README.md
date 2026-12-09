@@ -11,6 +11,7 @@ Habits.xcodeproj            Xcode project for the app target
 Habits/HabitsApp.swift      App entry point
 Habits/Info.plist           App Info.plist (HealthKit usage strings)
 Habits/Habits.entitlements  HealthKit and App Group entitlements
+HabitsWidgets/              Widget extension: Lock Screen score ring
 Packages/
   HabitCore/                Pure Swift logic: days, schedules, streaks, daily score, drink math
   HabitStore/               SwiftData models (CloudKit-ready), HabitActions, container, seeding
@@ -68,6 +69,7 @@ SwiftUI previews use in-memory sample data (`PreviewData`). Open any view in `Pa
   - each habit's completion rate and streak;
   - charts for amounts and activity rings against their goals.
   Every chart has a "Show data" list, and its marks are labelled for VoiceOver.
+- **Lock Screen widget:** a circular widget shows today's score inside a ring. It reads the shared store, refreshes on every change and resets when the day starts. The app copies the day settings into the App Group so the widget can use them.
 - **Settings:** the hour your day starts (for late nights) and the first day of the week.
 
 ## Rules the engines implement
