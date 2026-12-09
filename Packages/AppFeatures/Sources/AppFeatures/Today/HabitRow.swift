@@ -41,7 +41,9 @@ struct HabitRow: View {
             CounterButton(
                 progress: record.progress(on: day.today),
                 tint: tint,
-                accessibilityLabel: "Add \(habit.quickAddAmount.amountText) \(habit.unit) to \(habit.name)",
+                accessibilityLabel: habit.isHydration
+                    ? "Log a drink to \(habit.name)"
+                    : "Add \(habit.quickAddAmount.amountText) \(habit.unit) to \(habit.name)",
                 action: onAdd)
             .contextMenu {
                 Button(habit.isHydration ? "Log a Drink…" : "Log Amount…", systemImage: "plus.circle", action: onLogMore)

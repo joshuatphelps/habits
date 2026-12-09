@@ -117,9 +117,27 @@ struct HabitActionsTests {
     }
 
     @Test func seedsDrinksOnce() throws {
-        HabitSeeder.ensureDefaultDrinks(in: context)
-        HabitSeeder.ensureDefaultDrinks(in: context)
-        #expect(try context.fetchCount(FetchDescriptor<DrinkType>()) == 4)
+        let defaults = try #require(UserDefaults(suiteName: "seed-\(UUID())"))
+        HabitSeeder.ensureDefaultDrinks(in: context, defaults: defaults)
+        HabitSeeder.ensureDefaultDrinks(in: context, defaults: defaults)
+        let names = try context.fetch(FetchDescriptor<DrinkType>(sortBy: [SortDescriptor(\.sortOrder)])).map(\.name)
+        #expect(names == ["Water", "Coffee", "Tea", "Sparkling Water", "Sports Drink", "Kombucha"])
+    }
+
+    @Test func topsUpNewDefaultDrinksOnce() throws {
+        let defaults = try #require(UserDefaults(suiteName: "seed-\(UUID())"))
+        // An install seeded before Sports Drink and Kombucha existed, with a custom drink.
+        context.insert(DrinkType(name: "Water", symbol: "drop.fill", hydrationPercent: 100, servingAmount: 8, sortOrder: 0))
+        context.insert(DrinkType(name: "Kombucha", symbol: "leaf.fill", hydrationPercent: 95, servingAmount: 12, sortOrder: 1))
+        HabitSeeder.ensureDefaultDrinks(in: context, defaults: defaults)
+        var drinks = try context.fetch(FetchDescriptor<DrinkType>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(drinks.map(\.name) == ["Water", "Kombucha", "Sports Drink"])
+
+        // Deleting a topped-up drink sticks.
+        context.delete(drinks[2])
+        HabitSeeder.ensureDefaultDrinks(in: context, defaults: defaults)
+        drinks = try context.fetch(FetchDescriptor<DrinkType>())
+        #expect(drinks.count == 2)
     }
 
     @Test func weekdayMaskRoundTrips() {

@@ -16,7 +16,6 @@ public struct TodayView: View {
     @Query(sort: \HabitGroup.sortOrder) private var groups: [HabitGroup]
     @Query(filter: #Predicate<Habit> { $0.archivedDayRaw == nil }, sort: \Habit.sortOrder)
     private var habits: [Habit]
-    @Query(sort: \DrinkType.sortOrder) private var drinks: [DrinkType]
 
     @AppStorage(SettingsKeys.dayStartHour) private var dayStartHour = 0
     @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
@@ -220,6 +219,9 @@ public struct TodayView: View {
         case .logAmount(let habit):
             LogAmountView(habit: habit, day: day) { token in undo.show(token) }
                 .presentationDetents([.medium, .large])
+        case .logDrink(let habit):
+            QuickDrinkView(habit: habit, day: day) { token in undo.show(token) }
+                .presentationDetents([.large])
         }
     }
 
@@ -235,10 +237,13 @@ public struct TodayView: View {
         }
     }
 
-    /// "+" logs the quick-add amount. For drink habits it logs the first drink type (normally Water).
+    /// "+" logs the quick-add amount. For drink habits it opens the drink picker and number pad.
     private func quickAdd(_ habit: Habit, day: DayContext) {
-        let drink = habit.isHydration ? drinks.first : nil
-        undo.show(actions.add(habit.quickAddAmount, to: habit, on: day.today, drink: drink))
+        if habit.isHydration {
+            sheet = .logDrink(habit)
+        } else {
+            undo.show(actions.add(habit.quickAddAmount, to: habit, on: day.today))
+        }
     }
 
     private func move(_ items: [Habit], from source: IndexSet, to destination: Int) {
@@ -255,6 +260,7 @@ enum TodaySheet: Identifiable {
     case editGroup(HabitGroup)
     case settings
     case logAmount(Habit)
+    case logDrink(Habit)
 
     var id: String {
         switch self {
@@ -264,6 +270,7 @@ enum TodaySheet: Identifiable {
         case .editGroup(let group): return "group-\(group.id)"
         case .settings: return "settings"
         case .logAmount(let habit): return "log-\(habit.id)"
+        case .logDrink(let habit): return "drink-\(habit.id)"
         }
     }
 }

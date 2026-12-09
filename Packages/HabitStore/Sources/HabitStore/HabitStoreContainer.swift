@@ -46,29 +46,56 @@ public struct VolumeDefaults: Sendable {
 
 @MainActor
 public enum HabitSeeder {
-    /// Adds the default drink types the first time the app runs.
+    /// Bump when new default drinks are added, so existing installs get them once.
+    static let drinkDefaultsVersion = 2
+    static let drinkDefaultsVersionKey = "seededDrinkDefaultsVersion"
+
+    /// Adds the default drink types the first time the app runs, and tops up
+    /// drinks added to the defaults later (once, so deleting one sticks).
     /// (Phase 6 note: with iCloud on, de-duplicate seeded drinks across devices.)
-    public static func ensureDefaultDrinks(in context: ModelContext) {
-        let count = (try? context.fetchCount(FetchDescriptor<DrinkType>())) ?? 0
-        guard count == 0 else { return }
+    public static func ensureDefaultDrinks(in context: ModelContext, defaults: UserDefaults = .standard) {
+        let existing = (try? context.fetch(FetchDescriptor<DrinkType>())) ?? []
+        let seededVersion = defaults.integer(forKey: drinkDefaultsVersionKey)
+        guard existing.isEmpty || seededVersion < drinkDefaultsVersion else { return }
+
+        let names = Set(existing.map { $0.name.lowercased() })
+        var nextOrder = (existing.map(\.sortOrder).max() ?? -1) + 1
+        for drink in defaultDrinks() where existing.isEmpty || (drink.addedIn > max(seededVersion, 1) && !names.contains(drink.type.name.lowercased())) {
+            if !existing.isEmpty {
+                drink.type.sortOrder = nextOrder
+                nextOrder += 1
+            }
+            context.insert(drink.type)
+        }
+        try? context.save()
+        defaults.set(drinkDefaultsVersion, forKey: drinkDefaultsVersionKey)
+    }
+
+    private static func defaultDrinks() -> [(type: DrinkType, addedIn: Int)] {
         let volume = VolumeDefaults.current
         let serving = volume.quickAdd
         let unit = volume.unit
-        // Caffeine per serving: ~95 mg per 8 oz brewed coffee, ~47 mg per 8 oz black tea.
+        // Caffeine per 8 oz: ~95 mg brewed coffee, ~47 mg black tea, ~15 mg kombucha.
         let caffeineScale = unit.convert(serving, to: .fluidOunces) / 8
-        let drinks = [
-            DrinkType(name: "Water", symbol: "drop.fill", hydrationPercent: 100,
-                      servingAmount: serving, servingUnit: unit, sortOrder: 0),
-            DrinkType(name: "Coffee", symbol: "cup.and.saucer.fill", hydrationPercent: 90,
-                      servingAmount: serving, servingUnit: unit,
-                      caffeinePerServing: (95 * caffeineScale).rounded(), sortOrder: 1),
-            DrinkType(name: "Tea", symbol: "mug.fill", hydrationPercent: 95,
-                      servingAmount: serving, servingUnit: unit,
-                      caffeinePerServing: (47 * caffeineScale).rounded(), sortOrder: 2),
-            DrinkType(name: "Sparkling Water", symbol: "bubbles.and.sparkles.fill", hydrationPercent: 100,
-                      servingAmount: serving, servingUnit: unit, sortOrder: 3),
+        // Bottled drinks default to a larger serving: 16 oz / 500 mL / 0.5 L.
+        let bottle = unit.tidy(VolumeUnit.milliliters.convert(500, to: unit))
+        return [
+            (DrinkType(name: "Water", symbol: "drop.fill", hydrationPercent: 100,
+                       servingAmount: serving, servingUnit: unit, sortOrder: 0), 1),
+            (DrinkType(name: "Coffee", symbol: "cup.and.saucer.fill", hydrationPercent: 90,
+                       servingAmount: serving, servingUnit: unit,
+                       caffeinePerServing: (95 * caffeineScale).rounded(), sortOrder: 1), 1),
+            (DrinkType(name: "Tea", symbol: "mug.fill", hydrationPercent: 95,
+                       servingAmount: serving, servingUnit: unit,
+                       caffeinePerServing: (47 * caffeineScale).rounded(), sortOrder: 2), 1),
+            (DrinkType(name: "Sparkling Water", symbol: "bubbles.and.sparkles.fill", hydrationPercent: 100,
+                       servingAmount: serving, servingUnit: unit, sortOrder: 3), 1),
+            (DrinkType(name: "Sports Drink", symbol: "waterbottle.fill", hydrationPercent: 100,
+                       servingAmount: bottle, servingUnit: unit, sortOrder: 4), 2),
+            (DrinkType(name: "Kombucha", symbol: "leaf.fill", hydrationPercent: 95,
+                       servingAmount: bottle, servingUnit: unit,
+                       caffeinePerServing: (15 * unit.convert(bottle, to: .fluidOunces) / 8).rounded(),
+                       sortOrder: 5), 2),
         ]
-        for drink in drinks { context.insert(drink) }
-        try? context.save()
     }
 }
