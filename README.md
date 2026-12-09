@@ -7,8 +7,10 @@ The full plan and phases are in [docs/PLAN.md](docs/PLAN.md).
 ## Layout
 
 ```
-project.yml                 XcodeGen spec for the app target (the .xcodeproj is generated, not committed)
+Habits.xcodeproj            Xcode project for the app target
 Habits/HabitsApp.swift      App entry point
+Habits/Info.plist           App Info.plist (HealthKit usage strings)
+Habits/Habits.entitlements  HealthKit and App Group entitlements
 Packages/
   HabitCore/                Pure Swift logic: days, schedules, streaks, daily score, drink math
   HabitStore/               SwiftData models (CloudKit-ready), HabitActions, container, seeding
@@ -23,25 +25,18 @@ Dependencies only flow downward: `AppFeatures` → `DesignSystem`, `HabitStore` 
 ## Requirements
 
 - Xcode 26 or later, which gives Swift 6.2 and the iOS 26 SDK
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 - An iPhone on iOS 26 with a paired Apple Watch, to test activity rings (the simulator has no ring data)
 
 ## Build and run (Mac)
 
-1. In `project.yml`, change `bundleIdPrefix` and `PRODUCT_BUNDLE_IDENTIFIER` (e.g. `com.yourname.habits`). Set `DEVELOPMENT_TEAM`, or pick your team in Xcode's Signing & Capabilities tab.
-2. Generate and open the project:
-
-   ```bash
-   xcodegen generate
-   ```
+1. Open the project:
 
    ```bash
    open Habits.xcodeproj
    ```
 
+2. In the Habits target's Signing & Capabilities tab, pick your team and change the bundle identifier from `com.example.habits` to your own (e.g. `com.yourname.habits`).
 3. Choose an iPhone simulator or your phone and press ⌘R.
-
-Run `xcodegen generate` again after pulling changes that add files or targets.
 
 ## Tests (Mac)
 
