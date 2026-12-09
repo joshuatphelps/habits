@@ -1,23 +1,24 @@
 import SwiftUI
 
 /// Layout for one habit row: icon, title, optional subtitle, and a trailing control.
-public struct HabitRowContent<Trailing: View>: View {
-    private let symbol: String
+public struct HabitRowContent<Leading: View, Trailing: View>: View {
+    private let leading: Leading
     private let title: String
     private let subtitle: String?
     private let tint: Color
     private let isDimmed: Bool
     private let trailing: Trailing
 
+    /// A row with a custom leading view in place of the icon.
     public init(
-        symbol: String,
         title: String,
         subtitle: String? = nil,
         tint: Color,
         isDimmed: Bool = false,
+        @ViewBuilder leading: () -> Leading,
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.symbol = symbol
+        self.leading = leading()
         self.title = title
         self.subtitle = subtitle
         self.tint = tint
@@ -27,7 +28,7 @@ public struct HabitRowContent<Trailing: View>: View {
 
     public var body: some View {
         HStack(spacing: Spacing.m) {
-            HabitIcon(symbol: symbol, tint: tint)
+            leading
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
                     .font(.dsRowTitle)
@@ -44,6 +45,23 @@ public struct HabitRowContent<Trailing: View>: View {
             trailing
         }
         .padding(.vertical, Spacing.xxs)
+    }
+}
+
+extension HabitRowContent where Leading == HabitIcon {
+    public init(
+        symbol: String,
+        title: String,
+        subtitle: String? = nil,
+        tint: Color,
+        isDimmed: Bool = false,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.init(title: title, subtitle: subtitle, tint: tint, isDimmed: isDimmed) {
+            HabitIcon(symbol: symbol, tint: tint)
+        } trailing: {
+            trailing()
+        }
     }
 }
 

@@ -14,18 +14,29 @@ struct HabitRow: View {
     let onLogMore: () -> Void
     let onRemoveLast: () -> Void
 
+    @Environment(\.ringSync) private var ringSync
+
     private var tint: Color { HabitTint(token: habit.colorToken).color }
     private var isScheduledToday: Bool { day.schedule.isScheduled(record, on: day.today) }
 
     var body: some View {
         HabitRowContent(
-            symbol: habit.symbol,
             title: habit.name,
             subtitle: RowText.subtitle(habit: habit, record: record, day: day),
             tint: tint,
             isDimmed: !isScheduledToday && !record.isCompleted(on: day.today)
         ) {
+            leading
+        } trailing: {
             trailing
+        }
+    }
+
+    @ViewBuilder private var leading: some View {
+        if habit.kind == .ring {
+            ActivityRingsIcon(activity: ringSync?.activity[day.today])
+        } else {
+            HabitIcon(symbol: habit.symbol, tint: tint)
         }
     }
 

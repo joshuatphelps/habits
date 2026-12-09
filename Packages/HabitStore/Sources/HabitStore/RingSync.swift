@@ -1,6 +1,7 @@
 import Foundation
 import HabitCore
 import HealthService
+import Observation
 import os
 import SwiftData
 
@@ -12,14 +13,19 @@ private let logger = Logger(subsystem: "Habits", category: "RingSync")
 ///
 /// Every ring habit tracks all rings: it is done when every ring closes.
 @MainActor
+@Observable
 public final class RingSync {
-    private let context: ModelContext
-    private let health: any HealthStoring
-    private var refreshTask: Task<Void, Never>?
-    private var isObserving = false
+    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored private let health: any HealthStoring
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    @ObservationIgnored private var isObserving = false
 
     /// How far back to read when refreshing.
-    public var lookbackDays = 60
+    @ObservationIgnored public var lookbackDays = 60
+
+    /// The full Move, Exercise and Stand readings from the last refresh, by day.
+    /// Entries keep only the closed-ring count; this is for drawing the rings.
+    public private(set) var activity: [DayKey: ActivityDay] = [:]
 
     public init(context: ModelContext, health: any HealthStoring) {
         self.context = context
@@ -59,6 +65,8 @@ public final class RingSync {
         do {
             try await health.requestActivityAuthorization()
             let days = try await health.activity(from: start, through: today)
+            let byDay = Dictionary(days.map { ($0.day, $0) }, uniquingKeysWith: { _, last in last })
+            if byDay != activity { activity = byDay }
             return apply(days, to: habits)
         } catch {
             logger.error("Reading activity rings failed: \(error.localizedDescription, privacy: .public)")

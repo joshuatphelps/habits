@@ -12,6 +12,7 @@ struct HabitDetailView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.healthStore) private var health
+    @Environment(\.ringSync) private var ringSync
     @State private var isEditing = false
     @State private var isLogging = false
 
@@ -25,7 +26,11 @@ struct HabitDetailView: View {
         List {
             Section {
                 HStack(spacing: Spacing.m) {
-                    HabitIcon(symbol: habit.symbol, tint: tint)
+                    if habit.kind == .ring {
+                        ActivityRingsIcon(activity: ringSync?.activity[day.today])
+                    } else {
+                        HabitIcon(symbol: habit.symbol, tint: tint)
+                    }
                     Text(scheduleText)
                         .font(.dsRowSubtitle)
                         .foregroundStyle(.secondary)
