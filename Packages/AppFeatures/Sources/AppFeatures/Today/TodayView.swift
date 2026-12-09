@@ -24,6 +24,8 @@ public struct TodayView: View {
     @State private var now = Date.now
     @State private var undo = UndoCenter()
     @State private var sheet: TodaySheet?
+    @State private var editMode: EditMode = .inactive
+    @State private var editItems: [TodayEditItem] = []
 
     public init() {}
 
@@ -40,12 +42,17 @@ public struct TodayView: View {
         NavigationStack {
             List {
                 scoreSection(day: day, records: Array(records.values))
-                ForEach(groups) { group in
-                    groupSection(group, day: day, records: records)
+                if editMode.isEditing {
+                    editSection(day: day, records: records)
+                } else {
+                    ForEach(groups) { group in
+                        groupSection(group, day: day, records: records)
+                    }
+                    ungroupedSection(day: day, records: records)
                 }
-                ungroupedSection(day: day, records: records)
             }
             .listStyle(.insetGrouped)
+            .environment(\.editMode, $editMode)
             .overlay {
                 if habits.isEmpty { emptyState }
             }
@@ -147,6 +154,86 @@ public struct TodayView: View {
         }
     }
 
+    /// While editing, every habit sits in one flat list so a drag can carry it across groups:
+    /// ungrouped habits first, then each group's header row followed by its habits.
+    /// Collapsed groups and habits hidden as not due are shown too.
+    private func editSection(day: DayContext, records: [PersistentIdentifier: HabitRecord]) -> some View {
+        Section {
+            ForEach(editItems) { item in
+                switch item {
+                case .header(let group):
+                    editHeader(group)
+                case .habit(let habit):
+                    row(habit, day: day, records: records)
+                }
+            }
+            .onMove(perform: moveInEditList)
+        } header: {
+            if !groups.isEmpty { Text("No Group") }
+        }
+    }
+
+    private func editHeader(_ group: HabitGroup) -> some View {
+        HStack(spacing: Spacing.s) {
+            Image(systemName: group.symbol)
+                .foregroundStyle(HabitTint(token: group.colorToken).color)
+            Text(group.name)
+            Spacer()
+        }
+        .font(.dsSectionTitle)
+        .padding(.top, Spacing.m)
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func buildEditItems() -> [TodayEditItem] {
+        var items = habits.filter { $0.group == nil }.map(TodayEditItem.habit)
+        for group in groups {
+            items.append(.header(group))
+            items += habits.filter { $0.group == group }.map(TodayEditItem.habit)
+        }
+        return items
+    }
+
+    private func setEditing(_ editing: Bool) {
+        if editing { editItems = buildEditItems() }
+        withAnimation { editMode = editing ? .active : .inactive }
+    }
+
+    /// Dragging a habit puts it in the group whose header is above it (none at the top).
+    /// Dragging a group header moves the whole group, habits and all.
+    ///
+    /// `editItems` first takes the move exactly as dragged, because the list must match what
+    /// the drag showed, then is rebuilt from the saved order on the next turn of the run loop.
+    private func moveInEditList(from source: IndexSet, to destination: Int) {
+        let draggedHeader = source.contains { if case .header = editItems[$0] { true } else { false } }
+        editItems.move(fromOffsets: source, toOffset: destination)
+
+        if draggedHeader {
+            actions.setOrder(editItems.compactMap { item -> HabitGroup? in
+                if case .header(let group) = item { group } else { nil }
+            })
+        } else {
+            var current: HabitGroup?
+            var ordered: [Habit] = []
+            for item in editItems {
+                switch item {
+                case .header(let group):
+                    current = group
+                case .habit(let habit):
+                    if habit.group != current { habit.group = current }
+                    ordered.append(habit)
+                }
+            }
+            actions.setOrder(ordered)
+        }
+
+        DispatchQueue.main.async {
+            withAnimation { editItems = buildEditItems() }
+        }
+    }
+
     private func row(
         _ habit: Habit, day: DayContext, records: [PersistentIdentifier: HabitRecord]
     ) -> some View {
@@ -186,8 +273,14 @@ public struct TodayView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        // Not `EditButton`: inside a NavigationStack it drives the stack's own edit mode,
+        // which this view can't read to switch to the flat, cross-group list.
         ToolbarItem(placement: .topBarLeading) {
-            EditButton()
+            if editMode.isEditing {
+                Button("Done", role: .confirm) { setEditing(false) }
+            } else {
+                Button("Edit") { setEditing(true) }
+            }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
@@ -249,6 +342,18 @@ public struct TodayView: View {
         var reordered = items
         reordered.move(fromOffsets: source, toOffset: destination)
         actions.setOrder(reordered)
+    }
+}
+
+enum TodayEditItem: Identifiable {
+    case header(HabitGroup)
+    case habit(Habit)
+
+    var id: String {
+        switch self {
+        case .header(let group): return "group-\(group.id)"
+        case .habit(let habit): return "habit-\(habit.id)"
+        }
     }
 }
 
