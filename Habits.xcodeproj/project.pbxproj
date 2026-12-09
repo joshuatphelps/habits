@@ -22,7 +22,8 @@
 		7E36ACE58ADDED4F687E80AE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		946AB6A5EDC8441DDA5C5455 /* HealthService */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HealthService; path = Packages/HealthService; sourceTree = SOURCE_ROOT; };
 		B1175F72F92E6F2C6444DDFA /* DesignSystem */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DesignSystem; path = Packages/DesignSystem; sourceTree = SOURCE_ROOT; };
-		CB71FC683723B421A43C92AD /* Habits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Habits.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB71FC683723B421A43C92AD /* $teady.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = $teady.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,7 +55,7 @@
 		7876C4864BA47B0FC71C8901 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				CB71FC683723B421A43C92AD /* Habits.app */,
+				CB71FC683723B421A43C92AD /* $teady.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -64,6 +65,7 @@
 			children = (
 				72B5DA6835ED754CE17A6319 /* Habits.entitlements */,
 				4A30013455D0A76FE93024DF /* HabitsApp.swift */,
+				E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */,
 				7E36ACE58ADDED4F687E80AE /* Info.plist */,
 			);
 			path = Habits;
@@ -99,7 +101,7 @@
 				20F5741833DEBEE317C4A275 /* HealthService */,
 			);
 			productName = Habits;
-			productReference = CB71FC683723B421A43C92AD /* Habits.app */;
+			productReference = CB71FC683723B421A43C92AD /* $teady.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -172,6 +174,7 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jtphelps.steady;
+				PRODUCT_NAME = $teady;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -195,6 +198,7 @@
 				);
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jtphelps.steady;
+				PRODUCT_NAME = $teady;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
