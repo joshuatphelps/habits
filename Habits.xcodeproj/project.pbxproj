@@ -10,12 +10,12 @@
 		00AD4015D3A4E1302015B13A /* HabitStore in Frameworks */ = {isa = PBXBuildFile; productRef = A7A3ECAFD4CD0D0E07D5CF4C /* HabitStore */; };
 		31DF9D621CB9074BFE57B021 /* HealthService in Frameworks */ = {isa = PBXBuildFile; productRef = 20F5741833DEBEE317C4A275 /* HealthService */; };
 		7135C507308AEF69A692C155 /* HabitsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A30013455D0A76FE93024DF /* HabitsApp.swift */; };
-		F712133C21DE6DEBA8ECF3DE /* AppFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 8EF3B640E0CA381BAD953FC4 /* AppFeatures */; };
-		D1A0C0DE00000000000A55E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */; };
 		A1B2C3D4E5F600000000000A /* ScoreWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000009 /* ScoreWidget.swift */; };
 		A1B2C3D4E5F600000000000E /* HabitsWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6000000000008 /* HabitsWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1B2C3D4E5F6000000000013 /* HabitStore in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6000000000012 /* HabitStore */; };
 		A1B2C3D4E5F6000000000015 /* DesignSystem in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D4E5F6000000000014 /* DesignSystem */; };
+		D1A0C0DE00000000000A55E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */; };
+		F712133C21DE6DEBA8ECF3DE /* AppFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 8EF3B640E0CA381BAD953FC4 /* AppFeatures */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,13 +50,13 @@
 		76130F6C37DD140C5126028B /* HabitStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HabitStore; path = Packages/HabitStore; sourceTree = SOURCE_ROOT; };
 		7E36ACE58ADDED4F687E80AE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		946AB6A5EDC8441DDA5C5455 /* HealthService */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HealthService; path = Packages/HealthService; sourceTree = SOURCE_ROOT; };
-		B1175F72F92E6F2C6444DDFA /* DesignSystem */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DesignSystem; path = Packages/DesignSystem; sourceTree = SOURCE_ROOT; };
-		CB71FC683723B421A43C92AD /* $teady.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = $teady.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1B2C3D4E5F6000000000008 /* HabitsWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HabitsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D4E5F6000000000009 /* ScoreWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreWidget.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F600000000000C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A1B2C3D4E5F600000000000D /* HabitsWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HabitsWidgets.entitlements; sourceTree = "<group>"; };
+		B1175F72F92E6F2C6444DDFA /* DesignSystem */ = {isa = PBXFileReference; lastKnownFileType = folder; name = DesignSystem; path = Packages/DesignSystem; sourceTree = SOURCE_ROOT; };
+		CB71FC683723B421A43C92AD /* $teady.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = $teady.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E9E2259D30C9ADAC00F152E6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -103,6 +103,16 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		A1B2C3D4E5F600000000000B /* HabitsWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				A1B2C3D4E5F6000000000009 /* ScoreWidget.swift */,
+				A1B2C3D4E5F600000000000C /* Info.plist */,
+				A1B2C3D4E5F600000000000D /* HabitsWidgets.entitlements */,
+			);
+			path = HabitsWidgets;
+			sourceTree = "<group>";
+		};
 		B8AEC72A8478939505AE9322 /* Habits */ = {
 			isa = PBXGroup;
 			children = (
@@ -122,16 +132,6 @@
 				362C6691303167A662BE8EAD /* Packages */,
 				7876C4864BA47B0FC71C8901 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		A1B2C3D4E5F600000000000B /* HabitsWidgets */ = {
-			isa = PBXGroup;
-			children = (
-				A1B2C3D4E5F6000000000009 /* ScoreWidget.swift */,
-				A1B2C3D4E5F600000000000C /* Info.plist */,
-				A1B2C3D4E5F600000000000D /* HabitsWidgets.entitlements */,
-			);
-			path = HabitsWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -194,9 +194,6 @@
 					4F61129BB39F0B5F97F0BC76 = {
 						ProvisioningStyle = Automatic;
 					};
-					A1B2C3D4E5F6000000000001 = {
-						ProvisioningStyle = Automatic;
-					};
 				};
 			};
 			buildConfigurationList = 7A38DF3C3C0B75EA27E50D4F /* Build configuration list for PBXProject "Habits" */;
@@ -227,18 +224,18 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		A1B2C3D4E5F6000000000004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D1A0C0DE00000000000B0C55 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				D1A0C0DE00000000000A55E7 /* Assets.xcassets in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		A1B2C3D4E5F6000000000004 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -386,6 +383,63 @@
 			};
 			name = Debug;
 		};
+		A1B2C3D4E5F6000000000006 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = HabitsWidgets/HabitsWidgets.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = M72V78HM85;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HabitsWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = $teady;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "steady widgets dev";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A1B2C3D4E5F6000000000007 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = HabitsWidgets/HabitsWidgets.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = M72V78HM85;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = HabitsWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = $teady;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 		B8707A46F556EF009920A668 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -442,56 +496,6 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
-			};
-			name = Release;
-		};
-		A1B2C3D4E5F6000000000006 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = HabitsWidgets/HabitsWidgets.entitlements;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = M72V78HM85;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = HabitsWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = $teady;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widgets";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		A1B2C3D4E5F6000000000007 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = HabitsWidgets/HabitsWidgets.entitlements;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = M72V78HM85;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = HabitsWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = $teady;
-				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 0.1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widgets";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -559,10 +563,6 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = AppFeatures;
 		};
-		A7A3ECAFD4CD0D0E07D5CF4C /* HabitStore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = HabitStore;
-		};
 		A1B2C3D4E5F6000000000012 /* HabitStore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = HabitStore;
@@ -570,6 +570,10 @@
 		A1B2C3D4E5F6000000000014 /* DesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DesignSystem;
+		};
+		A7A3ECAFD4CD0D0E07D5CF4C /* HabitStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HabitStore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
