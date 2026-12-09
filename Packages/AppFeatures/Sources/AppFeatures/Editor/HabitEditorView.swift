@@ -1,6 +1,7 @@
 import DesignSystem
 import HabitCore
 import HabitStore
+import HealthService
 import SwiftData
 import SwiftUI
 
@@ -16,7 +17,6 @@ struct HabitDraft {
     var isHydration = true
     var volumeUnit: VolumeUnit
     var writesToHealth = true
-    var ring: ActivityRing = .move
     var scheduleKind: ScheduleKind = .daily
     var weekdays: Set<Weekday> = Set(Weekday.allCases)
     var timesPerWeek = 3
@@ -45,7 +45,6 @@ struct HabitDraft {
             writesToHealth = habit.writesToHealth
             if let volume = habit.volumeUnit { volumeUnit = volume }
         }
-        ring = habit.ring ?? .move
         switch habit.schedule {
         case .daily:
             scheduleKind = .daily
@@ -89,7 +88,7 @@ struct HabitDraft {
         case .ring:
             habit.target = 1
             habit.unit = ""
-            habit.ring = ring
+            habit.ring = .all
         }
         habit.isHydration = kind == .counter && isHydration
         habit.writesToHealth = habit.isHydration && writesToHealth
@@ -146,7 +145,7 @@ struct HabitEditorView: View {
                     Picker("Type", selection: $draft.kind) {
                         Text("Check").tag(HabitKind.check)
                         Text("Counter").tag(HabitKind.counter)
-                        Text("Ring").tag(HabitKind.ring)
+                        Text("Rings").tag(HabitKind.ring)
                     }
                     .pickerStyle(.segmented)
                     kindDetails
@@ -232,11 +231,7 @@ struct HabitEditorView: View {
                     .multilineTextAlignment(.trailing)
             }
         case .ring:
-            Picker("Ring", selection: $draft.ring) {
-                ForEach(ActivityRing.allCases, id: \.self) { ring in
-                    Text(ring.title).tag(ring)
-                }
-            }
+            EmptyView()
         }
     }
 
@@ -249,7 +244,7 @@ struct HabitEditorView: View {
                     + (draft.writesToHealth ? " Drinks are saved to Apple Health as water and caffeine." : "")
             }
             return "Tap + to log the amount above. Done when you reach the goal."
-        case .ring: return "Completes itself when your Apple Watch ring closes, using Apple Health. Days without watch data don't count as misses. A new ring habit includes the last 30 days."
+        case .ring: return "Completes itself when you close all your Apple Watch rings, using Apple Health. Days without watch data don't count as misses. A new ring habit includes the last 30 days."
         }
     }
 

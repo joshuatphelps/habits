@@ -68,8 +68,8 @@ enum PreviewData {
         lift.schedule = .timesPerWeek(3)
         log(lift, daysAgo: (1...60).filter { $0 % 7 == 1 || $0 % 7 == 3 || ($0 % 7 == 5 && $0 % 14 != 5) })
 
-        let move = habit("Move ring", "flame.fill", "red", kind: .ring, group: health, order: 2)
-        move.ring = .move
+        let move = habit("Close rings", "flame.fill", "red", kind: .ring, group: health, order: 2)
+        move.ring = .all
         // No watch data for a week in the middle: those days show as gaps.
         for offset in history where !(20...26).contains(offset) {
             let calories = 300 + Double((offset * 37) % 380)

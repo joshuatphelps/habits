@@ -9,6 +9,8 @@ private let logger = Logger(subsystem: "Habits", category: "RingSync")
 /// Keeps ring habits in step with Apple Health. It reads each day's ring
 /// readings and saves them as `.health` entries (value = progress, 1 = closed),
 /// so streaks, scores, history and widgets work offline and fast.
+///
+/// Every ring habit tracks all rings: it is done when every ring closes.
 @MainActor
 public final class RingSync {
     private let context: ModelContext
@@ -30,7 +32,7 @@ public final class RingSync {
         guard !isObserving else { return }
         isObserving = true
         let health = self.health
-        Task {
+        Task { [weak self] in
             await health.observeActivityChanges { [weak self] in
                 Task { @MainActor in self?.scheduleRefresh() }
             }
@@ -69,9 +71,14 @@ public final class RingSync {
     func apply(_ days: [ActivityDay], to habits: [Habit]) -> Int {
         var changes = 0
         for habit in habits where !habit.isDeleted {
-            guard let ring = habit.ring else { continue }
+            if habit.ring != .all {
+                // Older habits tracked a single ring; re-read their history as all rings.
+                removeReadings(for: habit)
+                habit.ring = .all
+                changes += 1
+            }
             for activity in days where activity.day >= habit.startDay {
-                guard let reading = activity.reading(for: ring), let progress = reading.progress else { continue }
+                guard let reading = activity.reading(for: .all), let progress = reading.progress else { continue }
                 if let entry = habit.entries(on: activity.day).first(where: { $0.source == .health }) {
                     guard entry.value != progress || entry.rawAmount != reading.value
                         || entry.goalAmount != reading.goal || entry.unitLabel != reading.unit
@@ -96,10 +103,14 @@ public final class RingSync {
 
     /// Drops cached readings, e.g. after a habit switches to a different ring.
     public func clearReadings(for habit: Habit) {
+        removeReadings(for: habit)
+        HabitActions(context: context).commit()
+    }
+
+    private func removeReadings(for habit: Habit) {
         for entry in habit.liveEntries where entry.source == .health {
             context.delete(entry)
         }
-        HabitActions(context: context).commit()
     }
 
     private func ringHabits() -> [Habit] {

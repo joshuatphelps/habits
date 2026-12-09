@@ -1,5 +1,6 @@
 import HabitCore
 import HabitStore
+import HealthService
 import SwiftData
 import SwiftUI
 

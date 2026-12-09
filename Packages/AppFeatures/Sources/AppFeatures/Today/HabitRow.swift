@@ -54,7 +54,7 @@ struct HabitRow: View {
             RingIndicator(
                 progress: record.values[day.today] == nil ? nil : record.progress(on: day.today),
                 tint: tint,
-                accessibilityLabel: "\(habit.ring?.title ?? "Activity") ring")
+                accessibilityLabel: "Activity rings")
         }
     }
 }
