@@ -179,9 +179,14 @@ public struct TodayView: View {
                 .foregroundStyle(HabitTint(token: group.colorToken).color)
             Text(group.name)
             Spacer()
+            Button("Edit Group", systemImage: "pencil.circle") { sheet = .editGroup(group) }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.tint)
         }
         .font(.dsSectionTitle)
-        .padding(.top, Spacing.m)
+        // Even padding keeps the contents centered on the row, level with the drag handle.
+        .padding(.vertical, Spacing.m / 2)
         .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .accessibilityAddTraits(.isHeader)
