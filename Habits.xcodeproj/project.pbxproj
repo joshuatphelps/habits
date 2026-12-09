@@ -388,11 +388,9 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = HabitsWidgets/HabitsWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = M72V78HM85;
+				DEVELOPMENT_TEAM = M72V78HM85;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = HabitsWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = $teady;
@@ -406,7 +404,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "steady widgets dev";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
