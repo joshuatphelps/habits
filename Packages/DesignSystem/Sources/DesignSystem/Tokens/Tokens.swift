@@ -73,7 +73,8 @@ public enum HabitTint: String, CaseIterable, Identifiable, Sendable {
 public enum HabitSymbols {
     public static let suggestions: [String] = [
         "checkmark", "drop.fill", "figure.walk", "figure.run", "dumbbell.fill", "bicycle",
-        "figure.mind.and.body", "book.fill", "pencil", "brain.head.profile", "bed.double.fill",
+        "figure.mind.and.body", "book.fill", "pencil", "pencil.and.scribble", "brain.head.profile",
+        "puzzlepiece.fill", "bed.double.fill",
         "pills.fill", "scalemass.fill", "leaf.fill", "fork.knife", "cup.and.saucer.fill", "sun.max.fill",
         "moon.fill", "heart.fill", "flame.fill", "music.note", "phone.down.fill", "dollarsign.circle.fill",
         "house.fill", "pawprint.fill",
