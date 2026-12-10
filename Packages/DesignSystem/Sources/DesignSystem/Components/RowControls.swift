@@ -2,13 +2,15 @@ import SwiftUI
 
 /// The one-tap target for check habits. Only this button responds to taps,
 /// not the whole row. Borderless style keeps it independent inside a List row.
+/// Pass no action for habits that complete themselves (activity rings): the
+/// check mark then shows status only and can't be tapped.
 public struct CompletionButton: View {
     private let isComplete: Bool
     private let tint: Color
     private let label: String
-    private let action: () -> Void
+    private let action: (() -> Void)?
 
-    public init(isComplete: Bool, tint: Color, accessibilityLabel: String, action: @escaping () -> Void) {
+    public init(isComplete: Bool, tint: Color, accessibilityLabel: String, action: (() -> Void)? = nil) {
         self.isComplete = isComplete
         self.tint = tint
         self.label = accessibilityLabel
@@ -16,7 +18,7 @@ public struct CompletionButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button { action?() } label: {
             Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
                 .font(.title2)
                 .foregroundStyle(isComplete ? tint : Color.secondary)
@@ -25,9 +27,12 @@ public struct CompletionButton: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.borderless)
+        .allowsHitTesting(action != nil)
         .sensoryFeedback(trigger: isComplete) { _, done in
-            done ? .success : .impact(weight: .light)
+            guard action != nil else { return nil }
+            return done ? .success : .impact(weight: .light)
         }
+        .accessibilityRemoveTraits(action == nil ? .isButton : [])
         .accessibilityLabel(label)
         .accessibilityValue(isComplete ? "Done" : "Not done")
     }
@@ -72,42 +77,12 @@ public struct CounterButton: View {
     }
 }
 
-/// A read-only ring for habits that complete themselves (activity rings).
-public struct RingIndicator: View {
-    private let progress: Double?
-    private let tint: Color
-    private let label: String
-
-    public init(progress: Double?, tint: Color, accessibilityLabel: String) {
-        self.progress = progress
-        self.tint = tint
-        self.label = accessibilityLabel
-    }
-
-    public var body: some View {
-        ZStack {
-            ProgressRing(progress: progress ?? 0, tint: progress == nil ? .secondary : tint, lineWidth: Metrics.rowRingWidth)
-            if let progress, progress >= 1 {
-                Image(systemName: "checkmark")
-                    .font(.dsRowControlGlyph)
-                    .foregroundStyle(tint)
-            }
-        }
-        .frame(width: Metrics.rowControl, height: Metrics.rowControl)
-        .frame(minWidth: Metrics.minTapTarget, minHeight: Metrics.minTapTarget)
-        .accessibilityElement()
-        .accessibilityLabel(label)
-        .accessibilityValue(progress.map { "\(Int(($0 * 100).rounded())) percent" } ?? "No data")
-    }
-}
-
 #Preview {
     @Previewable @State var done = false
     @Previewable @State var amount = 0.25
     HStack {
         CompletionButton(isComplete: done, tint: .orange, accessibilityLabel: "Read") { done.toggle() }
         CounterButton(progress: amount, tint: .cyan, accessibilityLabel: "Add water") { amount += 0.125 }
-        RingIndicator(progress: 0.6, tint: .red, accessibilityLabel: "Move ring")
-        RingIndicator(progress: nil, tint: .green, accessibilityLabel: "Exercise ring")
+        CompletionButton(isComplete: true, tint: .red, accessibilityLabel: "Activity rings")
     }
 }
