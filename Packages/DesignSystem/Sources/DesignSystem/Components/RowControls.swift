@@ -72,32 +72,29 @@ public struct CounterButton: View {
     }
 }
 
-/// A read-only ring for habits that complete themselves (activity rings).
-public struct RingIndicator: View {
-    private let progress: Double?
+/// A read-only check mark for habits that complete themselves (activity rings).
+/// Looks like `CompletionButton` so every finished habit shows the same mark,
+/// but it isn't tappable because the data comes from Apple Health.
+public struct AutoCompletionIndicator: View {
+    private let isComplete: Bool
     private let tint: Color
     private let label: String
 
-    public init(progress: Double?, tint: Color, accessibilityLabel: String) {
-        self.progress = progress
+    public init(isComplete: Bool, tint: Color, accessibilityLabel: String) {
+        self.isComplete = isComplete
         self.tint = tint
         self.label = accessibilityLabel
     }
 
     public var body: some View {
-        ZStack {
-            ProgressRing(progress: progress ?? 0, tint: progress == nil ? .secondary : tint, lineWidth: Metrics.rowRingWidth)
-            if let progress, progress >= 1 {
-                Image(systemName: "checkmark")
-                    .font(.dsRowControlGlyph)
-                    .foregroundStyle(tint)
-            }
-        }
-        .frame(width: Metrics.rowControl, height: Metrics.rowControl)
-        .frame(minWidth: Metrics.minTapTarget, minHeight: Metrics.minTapTarget)
-        .accessibilityElement()
-        .accessibilityLabel(label)
-        .accessibilityValue(progress.map { "\(Int(($0 * 100).rounded())) percent" } ?? "No data")
+        Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
+            .font(.title2)
+            .foregroundStyle(isComplete ? tint : Color.secondary)
+            .contentTransition(.symbolEffect(.replace))
+            .frame(minWidth: Metrics.minTapTarget, minHeight: Metrics.minTapTarget)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue(isComplete ? "Done" : "Not done")
     }
 }
 
@@ -107,7 +104,7 @@ public struct RingIndicator: View {
     HStack {
         CompletionButton(isComplete: done, tint: .orange, accessibilityLabel: "Read") { done.toggle() }
         CounterButton(progress: amount, tint: .cyan, accessibilityLabel: "Add water") { amount += 0.125 }
-        RingIndicator(progress: 0.6, tint: .red, accessibilityLabel: "Move ring")
-        RingIndicator(progress: nil, tint: .green, accessibilityLabel: "Exercise ring")
+        AutoCompletionIndicator(isComplete: true, tint: .red, accessibilityLabel: "Activity rings")
+        AutoCompletionIndicator(isComplete: false, tint: .red, accessibilityLabel: "Activity rings")
     }
 }
