@@ -22,6 +22,8 @@ public enum Metrics {
     public static let minTapTarget: CGFloat = 44
     public static let rowIcon: CGFloat = 32
     public static let rowControl: CGFloat = 30
+    /// Stroke width of the progress rings in row controls.
+    public static let rowRingWidth: CGFloat = 3
 }
 
 /// Type roles, all built on Dynamic Type text styles so they scale.
@@ -32,6 +34,8 @@ extension Font {
     public static var dsStatValue: Font { .title2.weight(.semibold).monospacedDigit() }
     public static var dsStatLabel: Font { .caption }
     public static var dsScore: Font { .largeTitle.weight(.bold).monospacedDigit() }
+    /// The plus or checkmark drawn inside a row control's ring.
+    public static var dsRowControlGlyph: Font { .footnote.weight(.bold) }
 }
 
 /// The habit color palette. System colors adapt to light, dark and

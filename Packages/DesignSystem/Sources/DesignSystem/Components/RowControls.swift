@@ -55,9 +55,9 @@ public struct CounterButton: View {
             action()
         } label: {
             ZStack {
-                ProgressRing(progress: progress, tint: tint, lineWidth: 3)
+                ProgressRing(progress: progress, tint: tint, lineWidth: Metrics.rowRingWidth)
                 Image(systemName: progress >= 1 ? "checkmark" : "plus")
-                    .font(.footnote.weight(.bold))
+                    .font(.dsRowControlGlyph)
                     .foregroundStyle(tint)
                     .contentTransition(.symbolEffect(.replace))
             }
@@ -86,10 +86,10 @@ public struct RingIndicator: View {
 
     public var body: some View {
         ZStack {
-            ProgressRing(progress: progress ?? 0, tint: progress == nil ? .secondary : tint, lineWidth: 4)
+            ProgressRing(progress: progress ?? 0, tint: progress == nil ? .secondary : tint, lineWidth: Metrics.rowRingWidth)
             if let progress, progress >= 1 {
                 Image(systemName: "checkmark")
-                    .font(.caption2.weight(.bold))
+                    .font(.dsRowControlGlyph)
                     .foregroundStyle(tint)
             }
         }
