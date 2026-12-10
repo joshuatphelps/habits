@@ -71,7 +71,7 @@ struct HabitRow: View {
             }
             .accessibilityAction(named: habit.isHydration ? "Log a drink" : "Log amount", onLogMore)
         case .ring:
-            AutoCompletionIndicator(
+            CompletionButton(
                 isComplete: record.isCompleted(on: day.today),
                 tint: tint,
                 accessibilityLabel: "Activity rings")
