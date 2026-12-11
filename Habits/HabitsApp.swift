@@ -12,7 +12,7 @@ struct HabitsApp: App {
 
     init() {
         do {
-            container = try HabitStoreContainer.make()
+            container = try HabitStoreContainer.make(cloudSync: true)
         } catch {
             fatalError("Could not open the habit store: \(error)")
         }

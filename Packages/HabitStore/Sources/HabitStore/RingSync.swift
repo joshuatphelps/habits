@@ -87,7 +87,16 @@ public final class RingSync {
             }
             for activity in days where activity.day >= habit.startDay {
                 guard let reading = activity.reading(for: .all), let progress = reading.progress else { continue }
-                if let entry = habit.entries(on: activity.day).first(where: { $0.source == .health }) {
+                // Two devices reading the same Health data each save a reading;
+                // after iCloud sync keep one (smallest id, so every device agrees).
+                let readings = habit.entries(on: activity.day)
+                    .filter { $0.source == .health }
+                    .sorted { $0.id.uuidString < $1.id.uuidString }
+                for extra in readings.dropFirst() {
+                    context.delete(extra)
+                    changes += 1
+                }
+                if let entry = readings.first {
                     guard entry.value != progress || entry.rawAmount != reading.value
                         || entry.goalAmount != reading.goal || entry.unitLabel != reading.unit
                     else { continue }

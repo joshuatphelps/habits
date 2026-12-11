@@ -1,4 +1,5 @@
 import Combine
+import CoreData
 import DesignSystem
 import HabitCore
 import HabitStore
@@ -75,15 +76,26 @@ public struct TodayView: View {
         }
         .task {
             HabitSeeder.ensureDefaultDrinks(in: context)
+            HabitSeeder.mergeDuplicateDrinks(in: context)
             await ringSync?.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             now = .now
+            HabitSeeder.mergeDuplicateDrinks(in: context)
             ringSync?.scheduleRefresh(after: .zero)
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             now = .now
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
+                .debounce(for: .seconds(2), scheduler: RunLoop.main)
+        ) { _ in
+            // iCloud brought changes from another device: fold seeded drinks
+            // together, then refresh widgets, which don't sync on their own.
+            HabitSeeder.mergeDuplicateDrinks(in: context)
+            HabitActions(context: context).commit()
         }
     }
 
