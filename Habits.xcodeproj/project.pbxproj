@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D00D00000000000000000001 /* HabitsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00D00000000000000000010 /* HabitsUITests.swift */; };
 		C0FFEE000000000000000001 /* HabitsMacApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000010 /* HabitsMacApp.swift */; };
 		C0FFEE000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000011 /* Assets.xcassets */; };
 		C0FFEE000000000000000003 /* AppFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = C0FFEE000000000000000020 /* AppFeatures */; };
@@ -25,6 +26,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		D00D00000000000000000020 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 378E62ACFE4CF42B3A18D134 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4F61129BB39F0B5F97F0BC76;
+			remoteInfo = Habits;
+		};
 		A1B2C3D4E5F6000000000010 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 378E62ACFE4CF42B3A18D134 /* Project object */;
@@ -49,6 +57,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D00D00000000000000000010 /* HabitsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsUITests.swift; sourceTree = "<group>"; };
+		D00D00000000000000000011 /* HabitsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HabitsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FFEE000000000000000010 /* HabitsMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsMacApp.swift; sourceTree = "<group>"; };
 		C0FFEE000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		C0FFEE000000000000000012 /* HabitsMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HabitsMac.entitlements; sourceTree = "<group>"; };
@@ -72,6 +82,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		D00D00000000000000000031 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C0FFEE000000000000000016 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -103,6 +120,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		D00D00000000000000000040 /* HabitsUITests */ = {
+			isa = PBXGroup;
+			children = (
+				D00D00000000000000000010 /* HabitsUITests.swift */,
+			);
+			path = HabitsUITests;
+			sourceTree = "<group>";
+		};
 		C0FFEE000000000000000014 /* HabitsMac */ = {
 			isa = PBXGroup;
 			children = (
@@ -131,6 +156,7 @@
 				CB71FC683723B421A43C92AD /* $teady.app */,
 				A1B2C3D4E5F6000000000008 /* HabitsWidgets.appex */,
 				C0FFEE000000000000000013 /* $teady.app */,
+				D00D00000000000000000011 /* HabitsUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,6 +190,7 @@
 				B8AEC72A8478939505AE9322 /* Habits */,
 				A1B2C3D4E5F600000000000B /* HabitsWidgets */,
 				C0FFEE000000000000000014 /* HabitsMac */,
+				D00D00000000000000000040 /* HabitsUITests */,
 				362C6691303167A662BE8EAD /* Packages */,
 				7876C4864BA47B0FC71C8901 /* Products */,
 			);
@@ -172,6 +199,23 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		D00D00000000000000000050 /* HabitsUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D00D00000000000000000060 /* Build configuration list for PBXNativeTarget "HabitsUITests" */;
+			buildPhases = (
+				D00D00000000000000000030 /* Sources */,
+				D00D00000000000000000031 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D00D00000000000000000021 /* PBXTargetDependency */,
+			);
+			name = HabitsUITests;
+			productName = HabitsUITests;
+			productReference = D00D00000000000000000011 /* HabitsUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		C0FFEE000000000000000018 /* HabitsMac */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C0FFEE000000000000000019 /* Build configuration list for PBXNativeTarget "HabitsMac" */;
@@ -253,6 +297,10 @@
 					C0FFEE000000000000000018 = {
 						ProvisioningStyle = Automatic;
 					};
+					D00D00000000000000000050 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = 4F61129BB39F0B5F97F0BC76;
+					};
 				};
 			};
 			buildConfigurationList = 7A38DF3C3C0B75EA27E50D4F /* Build configuration list for PBXProject "Habits" */;
@@ -279,6 +327,7 @@
 				4F61129BB39F0B5F97F0BC76 /* Habits */,
 				A1B2C3D4E5F6000000000001 /* HabitsWidgets */,
 				C0FFEE000000000000000018 /* HabitsMac */,
+				D00D00000000000000000050 /* HabitsUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -310,6 +359,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		D00D00000000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D00D00000000000000000001 /* HabitsUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		C0FFEE000000000000000015 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -339,6 +396,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		D00D00000000000000000021 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4F61129BB39F0B5F97F0BC76 /* Habits */;
+			targetProxy = D00D00000000000000000020 /* PBXContainerItemProxy */;
+		};
 		A1B2C3D4E5F6000000000011 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A1B2C3D4E5F6000000000001 /* HabitsWidgets */;
@@ -347,6 +409,50 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		D00D00000000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = M72V78HM85;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Habits;
+			};
+			name = Debug;
+		};
+		D00D00000000000000000062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = M72V78HM85;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_IDENTIFIER).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Habits;
+			};
+			name = Release;
+		};
 		C0FFEE00000000000000001A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -635,6 +741,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		D00D00000000000000000060 /* Build configuration list for PBXNativeTarget "HabitsUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D00D00000000000000000061 /* Debug */,
+				D00D00000000000000000062 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		C0FFEE000000000000000019 /* Build configuration list for PBXNativeTarget "HabitsMac" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

@@ -118,6 +118,7 @@ struct QuickDrinkView: View {
         .tint(tint)
         .controlSize(.large)
         .disabled(amount <= 0)
+        .accessibilityIdentifier("quickDrink.log")
     }
 
     // MARK: Logic
