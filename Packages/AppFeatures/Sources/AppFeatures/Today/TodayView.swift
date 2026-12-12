@@ -27,6 +27,7 @@ public struct TodayView: View {
     @State private var sheet: TodaySheet?
     @State private var editMode: EditMode = .inactive
     @State private var editItems: [TodayEditItem] = []
+    @State private var path: [Habit] = []
 
     public init() {}
 
@@ -40,7 +41,7 @@ public struct TodayView: View {
         let day = self.day
         let records = Dictionary(uniqueKeysWithValues: habits.map { ($0.persistentModelID, $0.record(asOf: day.today)) })
 
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 scoreSection(day: day, records: Array(records.values))
                 if editMode.isEditing {
@@ -256,18 +257,28 @@ public struct TodayView: View {
         _ habit: Habit, day: DayContext, records: [PersistentIdentifier: HabitRecord]
     ) -> some View {
         let record = records[habit.persistentModelID] ?? habit.record(asOf: day.today)
-        return NavigationLink(value: habit) {
-            HabitRow(
-                habit: habit,
-                record: record,
-                day: day,
-                onToggle: { undo.show(actions.toggle(habit, on: day.today)) },
-                onAdd: { quickAdd(habit, day: day) },
-                onLogMore: { sheet = .logAmount(habit) },
-                onRemoveLast: {
-                    if let token = actions.removeLastEntry(of: habit, on: day.today) { undo.show(token) }
-                })
-        }
+        let content = HabitRow(
+            habit: habit,
+            record: record,
+            day: day,
+            onToggle: { undo.show(actions.toggle(habit, on: day.today)) },
+            onAdd: { quickAdd(habit, day: day) },
+            onLogMore: { sheet = .logAmount(habit) },
+            onRemoveLast: {
+                if let token = actions.removeLastEntry(of: habit, on: day.today) { undo.show(token) }
+            })
+        #if os(macOS)
+        // On macOS a NavigationLink row is one button to VoiceOver, which hides
+        // the check mark and "+" inside it. A click on the row opens the detail
+        // screen instead, so the row's own controls stay reachable.
+        let link = content
+            .contentShape(.rect)
+            .onTapGesture { path.append(habit) }
+            .accessibilityAction(named: "Show Details") { path.append(habit) }
+        #else
+        let link = NavigationLink(value: habit) { content }
+        #endif
+        return link
         .swipeActions(edge: .trailing) {
             Button("Archive", systemImage: "archivebox") {
                 undo.show(actions.archive(habit, on: day.today))
