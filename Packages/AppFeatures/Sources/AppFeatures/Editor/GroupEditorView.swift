@@ -34,7 +34,7 @@ struct GroupEditorView: View {
                 }
             }
             .navigationTitle(group == nil ? "New Group" : "Edit Group")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }

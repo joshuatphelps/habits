@@ -39,7 +39,7 @@ struct QuickDrinkView: View {
             .padding(.horizontal)
             .padding(.bottom, Spacing.s)
             .navigationTitle("Log a Drink")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
@@ -216,7 +216,7 @@ struct NumberPad: View {
                 .font(.system(.title, design: .rounded).weight(.medium))
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .background(
-                    isPlain ? Color.clear : Color(.secondarySystemFill),
+                    isPlain ? Color.clear : Color.secondaryFill,
                     in: RoundedRectangle(cornerRadius: Radius.medium, style: .continuous))
                 .contentShape(.rect)
         }

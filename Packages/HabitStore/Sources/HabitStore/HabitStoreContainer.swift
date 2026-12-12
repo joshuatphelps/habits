@@ -18,11 +18,16 @@ public enum HabitStoreContainer {
     /// Only the app syncs with iCloud (`cloudSync: true`). Widgets read the
     /// shared file without CloudKit: they have no iCloud entitlement, and the
     /// app pulls changes from other devices and reloads them.
-    public static func make(inMemory: Bool = false, cloudSync: Bool = false) throws -> ModelContainer {
+    ///
+    /// The Mac app has no widgets and no App Group, so it passes
+    /// `sharedWithWidgets: false` and keeps the file in its own container.
+    public static func make(
+        inMemory: Bool = false, cloudSync: Bool = false, sharedWithWidgets: Bool = true
+    ) throws -> ModelContainer {
         let configuration = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: inMemory,
-            groupContainer: .automatic,
+            groupContainer: sharedWithWidgets ? .automatic : .none,
             cloudKitDatabase: cloudSync && !inMemory ? .private(cloudKitContainerID) : .none
         )
         return try ModelContainer(for: schema, configurations: [configuration])

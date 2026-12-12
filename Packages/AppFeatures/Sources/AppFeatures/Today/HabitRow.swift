@@ -41,7 +41,7 @@ struct HabitRow: View {
 
     @ViewBuilder private var leading: some View {
         if habit.kind == .ring {
-            ActivityRingsIcon(activity: ringSync?.activity[day.today])
+            ActivityRingsIcon(activity: ringSync?.activity[day.today], symbol: habit.symbol, tint: tint)
         } else {
             HabitIcon(symbol: habit.symbol, tint: tint)
         }

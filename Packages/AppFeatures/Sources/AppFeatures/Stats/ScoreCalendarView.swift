@@ -189,7 +189,7 @@ struct DaySummarySheet: View {
                 }
             }
             .navigationTitle(day.chartDate.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

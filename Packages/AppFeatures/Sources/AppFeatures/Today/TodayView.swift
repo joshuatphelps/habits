@@ -52,8 +52,8 @@ public struct TodayView: View {
                     ungroupedSection(day: day, records: records)
                 }
             }
-            .listStyle(.insetGrouped)
-            .environment(\.editMode, $editMode)
+            .groupedList()
+            .listEditMode($editMode)
             .overlay {
                 if habits.isEmpty { emptyState }
             }
@@ -64,6 +64,7 @@ public struct TodayView: View {
             .toolbar { toolbar }
             .sheet(item: $sheet) { sheet in
                 sheetContent(sheet, day: day)
+                    .macSheetFrame()
             }
             .safeAreaInset(edge: .bottom) {
                 if let token = undo.current {
@@ -275,6 +276,15 @@ public struct TodayView: View {
             Button("Edit", systemImage: "pencil") { sheet = .editHabit(habit) }
                 .tint(.blue)
         }
+        #if os(macOS)
+        // Mac users reach for right-click more than swipes.
+        .contextMenu {
+            Button("Edit Habit", systemImage: "pencil") { sheet = .editHabit(habit) }
+            Button("Archive", systemImage: "archivebox") {
+                undo.show(actions.archive(habit, on: day.today))
+            }
+        }
+        #endif
     }
 
     private var emptyState: some View {
@@ -292,14 +302,14 @@ public struct TodayView: View {
     private var toolbar: some ToolbarContent {
         // Not `EditButton`: inside a NavigationStack it drives the stack's own edit mode,
         // which this view can't read to switch to the flat, cross-group list.
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .leadingBar) {
             if editMode.isEditing {
                 Button("Done", role: .confirm) { setEditing(false) }
             } else {
                 Button("Edit") { setEditing(true) }
             }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .trailingBar) {
             Menu {
                 Button("New Habit", systemImage: "plus") { sheet = .newHabit }
                 Button("New Group", systemImage: "folder.badge.plus") { sheet = .newGroup }

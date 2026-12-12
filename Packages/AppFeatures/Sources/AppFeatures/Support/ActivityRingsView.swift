@@ -1,8 +1,9 @@
 import DesignSystem
 import HabitCore
+import SwiftUI
+#if canImport(HealthKitUI)
 import HealthKit
 import HealthKitUI
-import SwiftUI
 
 /// Apple's own Move, Exercise and Stand rings (`HKActivityRingView`) for one day.
 /// Apple's guidelines allow these only for real activity data, so feed it Health readings.
@@ -47,9 +48,12 @@ struct ActivityRingsView: UIViewRepresentable {
     }
 }
 
-/// The rings sized to sit where a `HabitIcon` would.
+/// The rings sized to sit where a `HabitIcon` would. Macs have no HealthKitUI,
+/// so there the habit's own icon stands in (`symbol` and `tint`).
 struct ActivityRingsIcon: View {
     let activity: ActivityDay?
+    var symbol: String
+    var tint: Color
     @ScaledMetric(relativeTo: .body) private var size: CGFloat = Metrics.rowIcon
 
     var body: some View {
@@ -58,3 +62,15 @@ struct ActivityRingsIcon: View {
             .accessibilityHidden(true)
     }
 }
+#else
+/// Macs have no HealthKitUI (and no Health data), so ring habits show their own icon.
+struct ActivityRingsIcon: View {
+    let activity: ActivityDay?
+    var symbol: String
+    var tint: Color
+
+    var body: some View {
+        HabitIcon(symbol: symbol, tint: tint)
+    }
+}
+#endif
