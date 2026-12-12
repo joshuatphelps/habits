@@ -88,3 +88,14 @@ enum PreviewData {
         try? context.save()
     }
 }
+
+#if DEBUG
+/// The preview sample data, for the app's `-UITesting` launch mode: two groups,
+/// check habits, a Water drink habit, a ring habit and about 90 days of history.
+@MainActor
+public enum SampleData {
+    public static func populate(_ context: ModelContext) {
+        PreviewData.populate(context)
+    }
+}
+#endif
