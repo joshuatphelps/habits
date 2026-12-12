@@ -140,6 +140,29 @@ struct HabitActionsTests {
         #expect(drinks.count == 2)
     }
 
+    @Test func mergesDrinksSeededOnTwoDevices() throws {
+        // Two devices each seeded "Water"; iCloud brings both into one store.
+        let first = DrinkType(name: "Water", symbol: "drop.fill", hydrationPercent: 100, servingAmount: 8, sortOrder: 0)
+        let second = DrinkType(name: "water", symbol: "drop.fill", hydrationPercent: 100, servingAmount: 8, sortOrder: 3)
+        let coffee = DrinkType(name: "Coffee", symbol: "cup.and.saucer.fill", hydrationPercent: 90, servingAmount: 8, sortOrder: 1)
+        [first, second, coffee].forEach(context.insert)
+        let habit = makeHabit()
+        let entry = HabitEntry(day: DayKey(year: 2026, month: 12, day: 2), value: 8)
+        context.insert(entry)
+        entry.habit = habit
+        let keep = [first, second].min { $0.id.uuidString < $1.id.uuidString }!
+        let drop = keep === first ? second : first
+        entry.drinkType = drop
+
+        #expect(HabitSeeder.mergeDuplicateDrinks(in: context) == 1)
+        let drinks = try context.fetch(FetchDescriptor<DrinkType>(sortBy: [SortDescriptor(\.sortOrder)]))
+        #expect(drinks.map(\.name).count == 2)
+        #expect(drinks.first === keep)
+        #expect(keep.sortOrder == 0)
+        #expect(entry.drinkType === keep)
+        #expect(HabitSeeder.mergeDuplicateDrinks(in: context) == 0)
+    }
+
     @Test func weekdayMaskRoundTrips() {
         let days: Set<Weekday> = [.sunday, .wednesday, .saturday]
         #expect(Weekday.days(fromMask: Weekday.mask(for: days)) == days)
