@@ -11,6 +11,16 @@ struct HabitsApp: App {
     private let ringSync: RingSync
 
     init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains(HabitStoreContainer.initializeSchemaArgument) {
+            do {
+                try HabitStoreContainer.initializeCloudKitSchema()
+                print("CloudKit schema initialized in the Development environment.")
+            } catch {
+                print("Initializing the CloudKit schema failed: \(error)")
+            }
+        }
+        #endif
         do {
             container = try HabitStoreContainer.make(cloudSync: true)
         } catch {

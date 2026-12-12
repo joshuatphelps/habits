@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import HabitCore
 import SwiftData
@@ -26,6 +27,43 @@ public enum HabitStoreContainer {
         )
         return try ModelContainer(for: schema, configurations: [configuration])
     }
+
+    #if DEBUG
+    /// Launch argument that turns on `initializeCloudKitSchema()`. Add it under
+    /// Product › Scheme › Edit Scheme › Run › Arguments, run once, then untick it.
+    public static let initializeSchemaArgument = "-InitializeCloudKitSchema"
+
+    /// Creates every record type and every field in the CloudKit Development
+    /// environment, including optional fields no record has filled in yet, so
+    /// the schema is complete before it is deployed to Production.
+    ///
+    /// SwiftData has no API for this, so it opens the same store through Core
+    /// Data's CloudKit container (Apple's documented approach). It uploads
+    /// sample records and deletes them again. Call it before `make(...)`.
+    public static func initializeCloudKitSchema() throws {
+        let storeURL = ModelConfiguration(schema: schema, groupContainer: .automatic).url
+        try autoreleasepool {
+            let description = NSPersistentStoreDescription(url: storeURL)
+            description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(
+                containerIdentifier: cloudKitContainerID)
+            description.shouldAddStoreAsynchronously = false
+            guard let model = NSManagedObjectModel.makeManagedObjectModel(
+                for: [HabitGroup.self, Habit.self, HabitEntry.self, DrinkType.self])
+            else { throw CocoaError(.featureUnsupported) }
+            let container = NSPersistentCloudKitContainer(name: "Habits", managedObjectModel: model)
+            container.persistentStoreDescriptions = [description]
+            // Loads synchronously (shouldAddStoreAsynchronously is false).
+            container.loadPersistentStores { _, error in
+                if let error { fatalError("Opening the store for schema setup failed: \(error)") }
+            }
+            try container.initializeCloudKitSchema()
+            // Close the store so SwiftData can open the same file next.
+            if let store = container.persistentStoreCoordinator.persistentStores.first {
+                try container.persistentStoreCoordinator.remove(store)
+            }
+        }
+    }
+    #endif
 }
 
 /// Defaults a counter habit uses for the device's measurement system.
