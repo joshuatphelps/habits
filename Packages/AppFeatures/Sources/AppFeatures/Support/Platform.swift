@@ -98,7 +98,7 @@ extension Color {
     /// The fill behind small controls (iOS `secondarySystemFill`).
     static var secondaryFill: Color {
         #if os(iOS)
-        Color.secondaryFill
+        Color(uiColor: .secondarySystemFill)
         #else
         Color.secondary.opacity(0.16)
         #endif
