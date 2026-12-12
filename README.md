@@ -13,6 +13,8 @@ Habits/Info.plist           App Info.plist (HealthKit usage strings)
 Habits/Habits.entitlements  HealthKit and App Group entitlements
 HabitsWidgets/              Widget extension: score ring (Lock and Home Screen) and water
 HabitsMac/                  Mac app: Today and Stats in a window, plus a menu bar checklist
+HabitsUITests/              iOS UI tests (run with -UITesting sample data)
+HabitsMacUITests/           Mac UI tests, matching the iOS ones, plus the menu bar checklist
 Packages/
   HabitCore/                Pure Swift logic: days, schedules, streaks, daily score, drink math
   HabitStore/               SwiftData models (CloudKit-ready), HabitActions, container, seeding

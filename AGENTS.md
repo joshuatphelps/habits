@@ -16,7 +16,8 @@ on iOS. So:
    `DesignSystem`, `Habits/` or `HabitsMac/`. Fixing a UI bug counts: add a
    test that fails before the fix and passes after it.
 2. **Test both platforms.** Add or update the test in `HabitsUITests` (iOS)
-   **and** in `HabitsMacUITests` (macOS). A screen that exists on one platform
+   **and** in `HabitsMacUITests` (macOS). The two files hold matching tests
+   with matching names; keep them in step. A screen that exists on one platform
    only, such as the Mac menu bar checklist, needs a test on that platform
    only. Say so in the commit message.
 3. **Run the suites before you finish**, and report the results:
@@ -28,12 +29,13 @@ on iOS. So:
    # iPad (the app runs there in iPhone compatibility mode)
    xcodebuild test -project Habits.xcodeproj -scheme Habits \
      -destination 'platform=iOS Simulator,name=iPad Pro 11-inch (M5),OS=27.0'
-   # Mac
+   # Mac (it takes over the mouse and keyboard while it runs)
    xcodebuild test -project Habits.xcodeproj -scheme HabitsMac -destination 'platform=macOS'
    ```
 
-   If a suite can't run (no simulator, signing, a target that doesn't exist
-   yet), say so plainly. Never call the work done on untested UI.
+   Each suite takes one to two minutes.
+
+   If a suite can't run (no simulator, signing), say so plainly. Never call the work done on untested UI.
 4. **Don't weaken a test to make it pass.** If a test fails, fix the app, or
    change the test only when the behavior was meant to change, and say why.
 5. **Build both apps** even for changes that look one-sided. A shared-code
@@ -58,12 +60,17 @@ on iOS. So:
   `quickDrink.log` button.
 - Pin the language and region with `-AppleLanguages (en)` and
   `-AppleLocale en_US`, so amounts read in ounces.
-- **`HabitsMacUITests` doesn't exist yet.** The first UI change after this
-  file was added must create it before doing anything else: a macOS UI
-  testing target, added to the `HabitsMac` scheme's Test action, plus the
-  same `-UITesting` mode in `HabitsMac/HabitsMacApp.swift` using
-  `HabitStoreContainer.make(inMemory: true, sharedWithWidgets: false)`, and
-  Mac versions of the existing iOS tests. Then delete this note.
+- The Mac app has the same `-UITesting` mode (`HabitsMac/HabitsMacApp.swift`).
+  XCUITest can't open a menu bar extra, so `-UITesting
+  -UITestingMenuBarChecklist` shows the menu bar checklist in the main window
+  for tests. A change to `MenuBarChecklist` is tested that way.
+- On the Mac, static text keeps its words in `value`, not `label`, so the Mac
+  tests match either. Mac controls are `click()`ed, not `tap()`ped.
+- Keep every control reachable by VoiceOver on both platforms. On the Mac a
+  `NavigationLink` row turns into one big button and hides the check mark and
+  "+" inside it, so Today's Mac rows open their detail on click instead. If a
+  test can't find a control, fix the app's accessibility rather than clicking
+  at a coordinate.
 
 ## Other conventions
 
