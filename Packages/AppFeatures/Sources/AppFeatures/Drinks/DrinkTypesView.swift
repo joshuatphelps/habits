@@ -39,15 +39,21 @@ struct DrinkTypesView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Drink", systemImage: "plus") { editing = .new }
             }
+            #if os(iOS)
+            // Mac lists reorder by dragging and delete with the Delete key, no edit mode needed.
             ToolbarItem(placement: .topBarTrailing) {
                 EditButton()
             }
+            #endif
         }
         .sheet(item: $editing) { sheet in
-            switch sheet {
-            case .new: DrinkTypeEditor(drink: nil, nextSortOrder: (drinks.last?.sortOrder ?? -1) + 1)
-            case .edit(let drink): DrinkTypeEditor(drink: drink, nextSortOrder: drink.sortOrder)
+            Group {
+                switch sheet {
+                case .new: DrinkTypeEditor(drink: nil, nextSortOrder: (drinks.last?.sortOrder ?? -1) + 1)
+                case .edit(let drink): DrinkTypeEditor(drink: drink, nextSortOrder: drink.sortOrder)
+                }
             }
+            .macSheetFrame()
         }
     }
 
@@ -137,7 +143,7 @@ struct DrinkTypeEditor: View {
                     LabeledContent("Serving") {
                         HStack {
                             TextField("Amount", value: $servingAmount, format: .number)
-                                .keyboardType(.decimalPad)
+                                .decimalKeyboard()
                                 .multilineTextAlignment(.trailing)
                             Picker("Unit", selection: $servingUnit) {
                                 ForEach(VolumeUnit.allCases) { unit in
@@ -150,7 +156,7 @@ struct DrinkTypeEditor: View {
                     }
                     LabeledContent("Caffeine (mg)") {
                         TextField("0", value: $caffeine, format: .number)
-                            .keyboardType(.numberPad)
+                            .numberKeyboard()
                             .multilineTextAlignment(.trailing)
                     }
                 } header: {
@@ -160,7 +166,7 @@ struct DrinkTypeEditor: View {
                 }
             }
             .navigationTitle(drink == nil ? "New Drink" : "Edit Drink")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }

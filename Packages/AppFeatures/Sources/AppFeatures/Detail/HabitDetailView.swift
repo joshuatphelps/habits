@@ -27,7 +27,7 @@ struct HabitDetailView: View {
             Section {
                 HStack(spacing: Spacing.m) {
                     if habit.kind == .ring {
-                        ActivityRingsIcon(activity: ringSync?.activity[day.today])
+                        ActivityRingsIcon(activity: ringSync?.activity[day.today], symbol: habit.symbol, tint: tint)
                     } else {
                         HabitIcon(symbol: habit.symbol, tint: tint)
                     }
@@ -95,10 +95,12 @@ struct HabitDetailView: View {
         }
         .sheet(isPresented: $isEditing) {
             HabitEditorView(habit: habit, today: day.today, groups: groupsForEditor)
+                .macSheetFrame()
         }
         .sheet(isPresented: $isLogging) {
             LogAmountView(habit: habit, day: day) { _ in }
                 .presentationDetents([.medium, .large])
+                .macSheetFrame()
         }
     }
 

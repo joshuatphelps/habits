@@ -27,6 +27,7 @@ public struct TodayView: View {
     @State private var sheet: TodaySheet?
     @State private var editMode: EditMode = .inactive
     @State private var editItems: [TodayEditItem] = []
+    @State private var path: [Habit] = []
 
     public init() {}
 
@@ -40,7 +41,7 @@ public struct TodayView: View {
         let day = self.day
         let records = Dictionary(uniqueKeysWithValues: habits.map { ($0.persistentModelID, $0.record(asOf: day.today)) })
 
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 scoreSection(day: day, records: Array(records.values))
                 if editMode.isEditing {
@@ -52,8 +53,8 @@ public struct TodayView: View {
                     ungroupedSection(day: day, records: records)
                 }
             }
-            .listStyle(.insetGrouped)
-            .environment(\.editMode, $editMode)
+            .groupedList()
+            .listEditMode($editMode)
             .overlay {
                 if habits.isEmpty { emptyState }
             }
@@ -64,6 +65,7 @@ public struct TodayView: View {
             .toolbar { toolbar }
             .sheet(item: $sheet) { sheet in
                 sheetContent(sheet, day: day)
+                    .macSheetFrame()
             }
             .safeAreaInset(edge: .bottom) {
                 if let token = undo.current {
@@ -255,18 +257,28 @@ public struct TodayView: View {
         _ habit: Habit, day: DayContext, records: [PersistentIdentifier: HabitRecord]
     ) -> some View {
         let record = records[habit.persistentModelID] ?? habit.record(asOf: day.today)
-        return NavigationLink(value: habit) {
-            HabitRow(
-                habit: habit,
-                record: record,
-                day: day,
-                onToggle: { undo.show(actions.toggle(habit, on: day.today)) },
-                onAdd: { quickAdd(habit, day: day) },
-                onLogMore: { sheet = .logAmount(habit) },
-                onRemoveLast: {
-                    if let token = actions.removeLastEntry(of: habit, on: day.today) { undo.show(token) }
-                })
-        }
+        let content = HabitRow(
+            habit: habit,
+            record: record,
+            day: day,
+            onToggle: { undo.show(actions.toggle(habit, on: day.today)) },
+            onAdd: { quickAdd(habit, day: day) },
+            onLogMore: { sheet = .logAmount(habit) },
+            onRemoveLast: {
+                if let token = actions.removeLastEntry(of: habit, on: day.today) { undo.show(token) }
+            })
+        #if os(macOS)
+        // On macOS a NavigationLink row is one button to VoiceOver, which hides
+        // the check mark and "+" inside it. A click on the row opens the detail
+        // screen instead, so the row's own controls stay reachable.
+        let link = content
+            .contentShape(.rect)
+            .onTapGesture { path.append(habit) }
+            .accessibilityAction(named: "Show Details") { path.append(habit) }
+        #else
+        let link = NavigationLink(value: habit) { content }
+        #endif
+        return link
         .swipeActions(edge: .trailing) {
             Button("Archive", systemImage: "archivebox") {
                 undo.show(actions.archive(habit, on: day.today))
@@ -275,6 +287,15 @@ public struct TodayView: View {
             Button("Edit", systemImage: "pencil") { sheet = .editHabit(habit) }
                 .tint(.blue)
         }
+        #if os(macOS)
+        // Mac users reach for right-click more than swipes.
+        .contextMenu {
+            Button("Edit Habit", systemImage: "pencil") { sheet = .editHabit(habit) }
+            Button("Archive", systemImage: "archivebox") {
+                undo.show(actions.archive(habit, on: day.today))
+            }
+        }
+        #endif
     }
 
     private var emptyState: some View {
@@ -292,14 +313,14 @@ public struct TodayView: View {
     private var toolbar: some ToolbarContent {
         // Not `EditButton`: inside a NavigationStack it drives the stack's own edit mode,
         // which this view can't read to switch to the flat, cross-group list.
-        ToolbarItem(placement: .topBarLeading) {
+        ToolbarItem(placement: .leadingBar) {
             if editMode.isEditing {
                 Button("Done", role: .confirm) { setEditing(false) }
             } else {
                 Button("Edit") { setEditing(true) }
             }
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .trailingBar) {
             Menu {
                 Button("New Habit", systemImage: "plus") { sheet = .newHabit }
                 Button("New Group", systemImage: "folder.badge.plus") { sheet = .newGroup }

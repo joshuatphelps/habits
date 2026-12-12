@@ -185,7 +185,7 @@ struct HabitEditorView: View {
                 }
             }
             .navigationTitle(habit == nil ? "New Habit" : "Edit Habit")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
@@ -223,12 +223,12 @@ struct HabitEditorView: View {
             }
             LabeledContent("Daily goal") {
                 TextField("Goal", value: $draft.target, format: .number)
-                    .keyboardType(.decimalPad)
+                    .decimalKeyboard()
                     .multilineTextAlignment(.trailing)
             }
             LabeledContent("One tap adds") {
                 TextField("Amount", value: $draft.quickAdd, format: .number)
-                    .keyboardType(.decimalPad)
+                    .decimalKeyboard()
                     .multilineTextAlignment(.trailing)
             }
         case .ring:

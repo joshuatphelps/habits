@@ -69,7 +69,7 @@ public struct StatsView: View {
                         .listRowBackground(Color.clear)
                 }
             }
-            .listStyle(.insetGrouped)
+            .groupedList()
             .navigationTitle("Stats")
             .navigationDestination(for: Habit.self) { habit in
                 HabitDetailView(habit: habit, day: day)
@@ -79,6 +79,7 @@ public struct StatsView: View {
                     day: selected.day, score: result?.scoresByDay[selected.day],
                     habits: input.habits, week: day.week, today: day.today)
                     .presentationDetents([.medium, .large])
+                    .macSheetFrame()
             }
         }
         .task(id: input) {

@@ -46,7 +46,7 @@ struct LogAmountView: View {
                 todaySection
             }
             .navigationTitle(habit.isHydration ? "Log a Drink" : "Log \(habit.name)")
-            .navigationBarTitleDisplayMode(.inline)
+            .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
@@ -84,7 +84,7 @@ struct LogAmountView: View {
         Section {
             HStack(alignment: .firstTextBaseline) {
                 TextField("Amount", value: $amount, format: .number)
-                    .keyboardType(.decimalPad)
+                    .decimalKeyboard()
                     .font(.largeTitle.weight(.semibold).monospacedDigit())
                 Text(habit.unit)
                     .font(.title2)

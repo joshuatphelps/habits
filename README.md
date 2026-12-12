@@ -12,6 +12,9 @@ Habits/HabitsApp.swift      App entry point
 Habits/Info.plist           App Info.plist (HealthKit usage strings)
 Habits/Habits.entitlements  HealthKit and App Group entitlements
 HabitsWidgets/              Widget extension: score ring (Lock and Home Screen) and water
+HabitsMac/                  Mac app: Today and Stats in a window, plus a menu bar checklist
+HabitsUITests/              iOS UI tests (run with -UITesting sample data)
+HabitsMacUITests/           Mac UI tests, matching the iOS ones, plus the menu bar checklist
 Packages/
   HabitCore/                Pure Swift logic: days, schedules, streaks, daily score, drink math
   HabitStore/               SwiftData models (CloudKit-ready), HabitActions, container, seeding
@@ -38,6 +41,16 @@ Dependencies only flow downward: `AppFeatures` → `DesignSystem`, `HabitStore` 
 
 2. In the Habits target's Signing & Capabilities tab, pick your team and change the bundle identifier from `com.example.habits` to your own (e.g. `com.yourname.habits`).
 3. Choose an iPhone simulator or your phone and press ⌘R.
+
+## Mac app
+
+The `HabitsMac` target is a native macOS 26 app built from the same packages. Pick the HabitsMac scheme and "My Mac", then press ⌘R.
+
+- The window has the same Today and Stats tabs, editors and detail screens as the iPhone. Right-click a habit to edit or archive it.
+- The menu bar icon opens a checklist of today's habits with the same one-click buttons. "+" on a drink habit logs your usual drink at its serving size; right-click it for other drinks.
+- It syncs through the iPhone app's iCloud container (`iCloud.com.jtphelps.steady`). It shares the iPhone app's bundle id (`com.jtphelps.steady`), so App Store Connect sells both as one app (Universal Purchase): add macOS to the existing app record.
+- Macs have no Apple Health. Ring habits show what the iPhone read from Health and synced. Drinks logged on the Mac count toward the goal but aren't saved to Health.
+- Builds run from Xcode use the CloudKit Development environment; TestFlight and App Store builds use Production. To see the same habits as a TestFlight iPhone, run the Mac app from TestFlight too, or archive it.
 
 ## Tests (Mac)
 
