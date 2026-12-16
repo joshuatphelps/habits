@@ -58,6 +58,9 @@ struct HabitsMacApp: App {
             #endif
         }
         .defaultSize(width: 480, height: 760)
+        // Xcode Cloud's fresh Mac launched the app with no window, so tell macOS
+        // to open the main window at launch.
+        .defaultLaunchBehavior(.presented)
         .modelContainer(container)
 
         MenuBarExtra("Habits", systemImage: "checklist") {
