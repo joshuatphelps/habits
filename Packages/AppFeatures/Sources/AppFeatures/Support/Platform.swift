@@ -25,6 +25,18 @@ extension View {
         #endif
     }
 
+    /// Hides the bar's own title on iOS, for a screen that puts its title in the
+    /// toolbar. The navigation title still names the screen for back buttons.
+    /// Mac windows keep theirs, which names the window.
+    func titleInToolbar() -> some View {
+        #if os(iOS)
+        navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+        #else
+        self
+        #endif
+    }
+
     /// The decimal number pad on iOS. Macs type numbers on the keyboard.
     func decimalKeyboard() -> some View {
         #if os(iOS)

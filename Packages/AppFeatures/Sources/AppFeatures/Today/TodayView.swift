@@ -8,6 +8,7 @@ import SwiftData
 import SwiftUI
 
 /// The main screen: today's score, then habits grouped into collapsible sections.
+/// The menu on the title shows all habits, or only Work or Personal ones.
 public struct TodayView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -21,6 +22,7 @@ public struct TodayView: View {
     @AppStorage(SettingsKeys.dayStartHour) private var dayStartHour = 0
     @AppStorage(SettingsKeys.firstWeekday) private var firstWeekdayRaw = Calendar.current.firstWeekday
     @AppStorage(SettingsKeys.hideUnscheduled) private var hideUnscheduled = false
+    @AppStorage(SettingsKeys.todayArea) private var areaFilter: AreaFilter = .all
 
     @State private var now = Date.now
     @State private var undo = UndoCenter()
@@ -40,14 +42,15 @@ public struct TodayView: View {
     public var body: some View {
         let day = self.day
         let records = Dictionary(uniqueKeysWithValues: habits.map { ($0.persistentModelID, $0.record(asOf: day.today)) })
+        let shownRecords = habits.filter(areaFilter.includes).compactMap { records[$0.persistentModelID] }
 
         NavigationStack(path: $path) {
             List {
-                scoreSection(day: day, records: Array(records.values))
+                scoreSection(day: day, records: shownRecords)
                 if editMode.isEditing {
                     editSection(day: day, records: records)
                 } else {
-                    ForEach(groups) { group in
+                    ForEach(groups.filter(isShown)) { group in
                         groupSection(group, day: day, records: records)
                     }
                     ungroupedSection(day: day, records: records)
@@ -56,9 +59,14 @@ public struct TodayView: View {
             .groupedList()
             .listEditMode($editMode)
             .overlay {
-                if habits.isEmpty { emptyState }
+                if habits.isEmpty {
+                    emptyState
+                } else if shownRecords.isEmpty && !editMode.isEditing {
+                    emptyAreaState
+                }
             }
-            .navigationTitle("Today")
+            .navigationTitle(areaFilter.title)
+            .titleInToolbar()
             .navigationDestination(for: Habit.self) { habit in
                 HabitDetailView(habit: habit, day: day)
             }
@@ -109,7 +117,8 @@ public struct TodayView: View {
         if let score, score.countedHabits > 0 {
             caption = "\(score.completedHabits) of \(score.countedHabits) done"
         } else {
-            caption = habits.isEmpty ? "Add a habit to get started" : "Nothing due today"
+            caption = habits.isEmpty ? "Add a habit to get started"
+                : records.isEmpty ? "No \(areaFilter.name) habits" : "Nothing due today"
         }
         return Section {
             ScoreHeader(score: score?.value, caption: caption)
@@ -298,6 +307,17 @@ public struct TodayView: View {
         #endif
     }
 
+    private var emptyAreaState: some View {
+        ContentUnavailableView {
+            Label("No \(areaFilter.name) Habits", systemImage: areaFilter.symbol)
+        } description: {
+            Text("Choose an area for a group in Edit Group, or for one habit in its editor.")
+        } actions: {
+            Button("Show All Habits") { withAnimation { areaFilter = .all } }
+                .buttonStyle(.borderedProminent)
+        }
+    }
+
     private var emptyState: some View {
         ContentUnavailableView {
             Label("No Habits Yet", systemImage: "checklist")
@@ -311,26 +331,72 @@ public struct TodayView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        // The title is a menu in the toolbar, not a `toolbarTitleMenu`: iOS doesn't
+        // open that from a large title, and a Mac window with tabs shows no title.
+        #if os(iOS)
+        ToolbarItem(placement: .leadingBar) { areaMenu }
+            .sharedBackgroundVisibility(.hidden)
+        #else
+        ToolbarItem(placement: .leadingBar) { areaMenu }
+        #endif
         // Not `EditButton`: inside a NavigationStack it drives the stack's own edit mode,
         // which this view can't read to switch to the flat, cross-group list.
-        ToolbarItem(placement: .leadingBar) {
+        ToolbarItem(placement: .trailingBar) {
             if editMode.isEditing {
                 Button("Done", role: .confirm) { setEditing(false) }
             } else {
-                Button("Edit") { setEditing(true) }
+                addMenu
             }
         }
-        ToolbarItem(placement: .trailingBar) {
-            Menu {
-                Button("New Habit", systemImage: "plus") { sheet = .newHabit }
-                Button("New Group", systemImage: "folder.badge.plus") { sheet = .newGroup }
-                Divider()
-                Toggle("Hide Habits Not Due Today", systemImage: "eye.slash", isOn: $hideUnscheduled)
-                Button("Settings", systemImage: "gearshape") { sheet = .settings }
-            } label: {
-                Label("Add", systemImage: "plus")
+    }
+
+    private var addMenu: some View {
+        Menu {
+            Button("New Habit", systemImage: "plus") { sheet = .newHabit }
+            Button("New Group", systemImage: "folder.badge.plus") { sheet = .newGroup }
+            Divider()
+            Button("Edit Habits", systemImage: "pencil") { setEditing(true) }
+            Toggle("Hide Habits Not Due Today", systemImage: "eye.slash", isOn: $hideUnscheduled)
+            Button("Settings", systemImage: "gearshape") { sheet = .settings }
+        } label: {
+            Label("Add", systemImage: "plus")
+        }
+    }
+
+    /// Today's title, which opens a menu to show all habits or one area.
+    @ViewBuilder
+    private var areaMenu: some View {
+        #if os(iOS)
+        Menu {
+            areaPicker
+        } label: {
+            HStack(spacing: 6) {
+                Text(areaFilter.title)
+                    .font(.largeTitle.bold())
+                Image(systemName: "chevron.down.circle.fill")
+                    .font(.title3)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize()
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // The bar's height is fixed
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(areaFilter.title)
+        .accessibilityHint("Shows all habits, or only Work or Personal ones")
+        #else
+        Menu(areaFilter.title) { areaPicker }
+            .accessibilityHint("Shows all habits, or only Work or Personal ones")
+        #endif
+    }
+
+    private var areaPicker: some View {
+        Picker("Show", selection: $areaFilter.animation()) {
+            ForEach(AreaFilter.allCases) { filter in
+                Label(filter.name, systemImage: filter.symbol).tag(filter)
             }
         }
+        .pickerStyle(.inline)
     }
 
     @ViewBuilder
@@ -361,10 +427,16 @@ public struct TodayView: View {
         in group: HabitGroup?, day: DayContext, records: [PersistentIdentifier: HabitRecord]
     ) -> [Habit] {
         habits.filter { habit in
-            guard habit.group == group else { return false }
+            guard habit.group == group, areaFilter.includes(habit) else { return false }
             guard hideUnscheduled, let record = records[habit.persistentModelID] else { return true }
             return day.schedule.isScheduled(record, on: day.today) || record.isCompleted(on: day.today)
         }
+    }
+
+    /// With an area picked, a group shows if it's in that area or holds a habit that is.
+    private func isShown(_ group: HabitGroup) -> Bool {
+        guard let area = areaFilter.area else { return true }
+        return group.area == area || habits.contains { $0.group == group && $0.area == area }
     }
 
     /// "+" logs the quick-add amount. For drink habits it opens the drink picker and number pad.

@@ -7,7 +7,10 @@ import XCTest
 ///
 /// - Morning: Meditate (not done today), Read 20 minutes
 /// - Health: Water (a drink habit, 24 of 64 oz today), Lift, Close rings
+/// - Office (area Work): Plan the day (not done today)
 /// - Other: Floss
+///
+/// Every group but Office is in the Personal area.
 @MainActor
 final class HabitsUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -113,7 +116,77 @@ final class HabitsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
     }
 
+    /// The menu on Today's title shows only Work or only Personal habits,
+    /// and All Habits brings everything back.
+    func testFilteringTodayByArea() {
+        chooseArea("Work", from: "Today")
+        XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5), "The title didn't change to Work")
+        XCTAssertTrue(app.buttons["Complete Plan the day"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Complete Meditate"].exists, "A personal habit showed under Work")
+
+        chooseArea("Personal", from: "Work")
+        XCTAssertTrue(app.navigationBars["Personal"].waitForExistence(timeout: 5), "The title didn't change to Personal")
+        XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Complete Plan the day"].exists, "A work habit showed under Personal")
+
+        chooseArea("All Habits", from: "Personal")
+        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5), "The title didn't go back to Today")
+        XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5))
+    }
+
+    /// Edit Habits in the "+" menu switches to the edit list, and Done, which
+    /// takes the place of "+", switches back.
+    func testEditingFromAddMenu() {
+        let bar = app.navigationBars["Today"]
+        startEditing()
+        XCTAssertFalse(bar.buttons["Add"].exists, "Add stayed next to Done while editing")
+
+        bar.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Edit Group"].firstMatch.waitForNonExistence(timeout: 5), "Done didn't leave the edit list")
+        XCTAssertTrue(bar.buttons["Add"].waitForExistence(timeout: 5))
+    }
+
+    /// Setting a group's area in Edit Group moves its habits to that area.
+    func testSettingGroupAreaInEditor() {
+        startEditing()
+        let editGroup = app.buttons["Edit Group"].firstMatch // Morning, the first group
+        XCTAssertTrue(editGroup.waitForExistence(timeout: 5))
+        editGroup.tap()
+        XCTAssertTrue(app.navigationBars["Edit Group"].waitForExistence(timeout: 5), "Edit Group didn't open")
+
+        app.buttons["Work"].firstMatch.tap()
+        app.navigationBars["Edit Group"].buttons["Save"].tap()
+        XCTAssertTrue(app.navigationBars["Edit Group"].waitForNonExistence(timeout: 5))
+        app.navigationBars["Today"].buttons["Done"].tap()
+
+        chooseArea("Work", from: "Today")
+        XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5), "Morning's habits didn't move to Work")
+        XCTAssertTrue(app.buttons["Complete Plan the day"].exists)
+    }
+
     // MARK: Helpers
+
+    /// Opens the "+" menu, picks Edit Habits and waits for the edit list.
+    private func startEditing(file: StaticString = #filePath, line: UInt = #line) {
+        app.navigationBars["Today"].buttons["Add"].tap()
+        let edit = app.buttons["Edit Habits"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "No Edit Habits in the Add menu", file: file, line: line)
+        edit.tap()
+        XCTAssertTrue(app.buttons["Edit Group"].firstMatch.waitForExistence(timeout: 5), "The edit list didn't appear", file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Today"].buttons["Done"].exists, "No Done button while editing", file: file, line: line)
+    }
+
+    /// Opens the menu on Today's title, which reads `title`, and picks `area`.
+    private func chooseArea(_ area: String, from title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = app.navigationBars[title]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "No \(title) title", file: file, line: line)
+        let menu = bar.buttons[title].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "The \(title) title has no menu", file: file, line: line)
+        menu.tap()
+        let item = app.buttons[area].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "No \(area) in the title menu", file: file, line: line)
+        item.tap()
+    }
 
     /// The first element whose label starts with `prefix`, such as a row's
     /// title (VoiceOver reads the title, streak and subtitle as one).
