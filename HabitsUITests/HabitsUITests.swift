@@ -134,9 +134,21 @@ final class HabitsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5))
     }
 
+    /// Edit Habits in the "+" menu switches to the edit list, and Done, which
+    /// takes the place of "+", switches back.
+    func testEditingFromAddMenu() {
+        let bar = app.navigationBars["Today"]
+        startEditing()
+        XCTAssertFalse(bar.buttons["Add"].exists, "Add stayed next to Done while editing")
+
+        bar.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Edit Group"].firstMatch.waitForNonExistence(timeout: 5), "Done didn't leave the edit list")
+        XCTAssertTrue(bar.buttons["Add"].waitForExistence(timeout: 5))
+    }
+
     /// Setting a group's area in Edit Group moves its habits to that area.
     func testSettingGroupAreaInEditor() {
-        app.navigationBars["Today"].buttons["Edit"].tap()
+        startEditing()
         let editGroup = app.buttons["Edit Group"].firstMatch // Morning, the first group
         XCTAssertTrue(editGroup.waitForExistence(timeout: 5))
         editGroup.tap()
@@ -154,13 +166,21 @@ final class HabitsUITests: XCTestCase {
 
     // MARK: Helpers
 
+    /// Opens the "+" menu, picks Edit Habits and waits for the edit list.
+    private func startEditing(file: StaticString = #filePath, line: UInt = #line) {
+        app.navigationBars["Today"].buttons["Add"].tap()
+        let edit = app.buttons["Edit Habits"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "No Edit Habits in the Add menu", file: file, line: line)
+        edit.tap()
+        XCTAssertTrue(app.buttons["Edit Group"].firstMatch.waitForExistence(timeout: 5), "The edit list didn't appear", file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Today"].buttons["Done"].exists, "No Done button while editing", file: file, line: line)
+    }
+
     /// Opens the menu on Today's title, which reads `title`, and picks `area`.
     private func chooseArea(_ area: String, from title: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "No \(title) title", file: file, line: line)
-        // The title is a button only when its menu can open. Its label is the
-        // title, sometimes followed by ", Actions Menu".
-        let menu = bar.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ",")).firstMatch
+        let menu = bar.buttons[title].firstMatch
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "The \(title) title has no menu", file: file, line: line)
         menu.tap()
         let item = app.buttons[area].firstMatch

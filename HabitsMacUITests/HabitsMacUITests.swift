@@ -162,10 +162,22 @@ final class HabitsMacUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5))
     }
 
+    /// Edit Habits in the "+" menu switches to the edit list, and Done, which
+    /// takes the place of "+", switches back.
+    func testEditingFromAddMenu() {
+        launchToday()
+        startEditing()
+        XCTAssertFalse(addMenu.exists, "Add stayed next to Done while editing")
+
+        app.buttons["Done"].firstMatch.click()
+        XCTAssertTrue(app.buttons["Edit Group"].firstMatch.waitForNonExistence(timeout: 5), "Done didn't leave the edit list")
+        XCTAssertTrue(addMenu.waitForExistence(timeout: 5))
+    }
+
     /// Setting a group's area in Edit Group moves its habits to that area.
     func testSettingGroupAreaInEditor() {
         launchToday()
-        app.buttons["Edit"].firstMatch.click()
+        startEditing()
         let editGroup = app.buttons["Edit Group"].firstMatch // Morning, the first group
         XCTAssertTrue(editGroup.waitForExistence(timeout: 5))
         editGroup.click()
@@ -184,6 +196,18 @@ final class HabitsMacUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    private var addMenu: XCUIElement { app.windows.firstMatch.toolbars.menuButtons["Add"].firstMatch }
+
+    /// Opens the "+" menu, picks Edit Habits and waits for the edit list.
+    private func startEditing(file: StaticString = #filePath, line: UInt = #line) {
+        addMenu.click()
+        let edit = app.menuItems["Edit Habits"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), "No Edit Habits in the Add menu", file: file, line: line)
+        edit.click()
+        XCTAssertTrue(app.buttons["Edit Group"].firstMatch.waitForExistence(timeout: 5), "The edit list didn't appear", file: file, line: line)
+        XCTAssertTrue(app.buttons["Done"].firstMatch.exists, "No Done button while editing", file: file, line: line)
+    }
 
     /// Opens the menu on the window's title, which reads `title`, and picks `area`.
     private func chooseArea(_ area: String, from title: String, file: StaticString = #filePath, line: UInt = #line) {
