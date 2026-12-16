@@ -24,11 +24,14 @@ final class HabitsMacUITests: XCTestCase {
     private func launch(_ extraArguments: [String] = []) {
         app = XCUIApplication()
         app.launchArguments = [
-            // Must match `UITesting.argument` in HabitsMac/HabitsMacApp.swift.
-            "-UITesting",
             // Pin the language and units so labels and amounts are predictable.
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
+            // Keep bare flags last. macOS reads launch arguments as "-key value"
+            // pairs, so a bare flag placed first swallows "-AppleLanguages" and
+            // leaves "(en)" to be opened as a document, with no window.
+            // Must match `UITesting.argument` in HabitsMac/HabitsMacApp.swift.
+            "-UITesting",
         ] + extraArguments
         app.launch()
         app.activate()

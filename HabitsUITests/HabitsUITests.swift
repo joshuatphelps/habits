@@ -16,11 +16,14 @@ final class HabitsUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = [
-            // Must match `UITesting.argument` in Habits/HabitsApp.swift.
-            "-UITesting",
             // Pin the language and units so labels and amounts are predictable.
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
+            // Keep bare flags last. macOS reads launch arguments as "-key value"
+            // pairs, so a bare flag placed first swallows "-AppleLanguages" and
+            // leaves "(en)" to be opened as a document, with no window.
+            // Must match `UITesting.argument` in Habits/HabitsApp.swift.
+            "-UITesting",
         ]
         app.launch()
         XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 15), "Today didn't appear")
