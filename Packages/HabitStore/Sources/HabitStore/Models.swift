@@ -14,6 +14,8 @@ public final class HabitGroup {
     public var colorToken: String = "blue"
     public var sortOrder: Int = 0
     public var isCollapsed: Bool = false
+    /// A `HabitArea` raw value. Its habits are in this area unless they override it.
+    public var areaRaw: String = "personal"
 
     @Relationship(deleteRule: .nullify, inverse: \Habit.group)
     public var habits: [Habit]? = []
@@ -57,6 +59,8 @@ public final class Habit {
     public var weight: Double = 1
     public var graceMisses: Int = 1
     public var pausesData: Data? = nil
+    /// A `HabitArea` raw value that overrides the group's area; nil follows the group.
+    public var areaRaw: String? = nil
 
     public var group: HabitGroup?
 

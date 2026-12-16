@@ -22,6 +22,8 @@ struct HabitDraft {
     var timesPerWeek = 3
     var graceMisses = 1
     var group: HabitGroup?
+    /// nil follows the group's area.
+    var area: HabitArea?
 
     init() {
         let volume = VolumeDefaults.current
@@ -57,6 +59,7 @@ struct HabitDraft {
         }
         graceMisses = habit.graceMisses
         group = habit.group
+        area = habit.areaOverride
     }
 
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -99,6 +102,7 @@ struct HabitDraft {
         }
         habit.graceMisses = graceMisses
         habit.group = group
+        habit.areaOverride = area
     }
 }
 
@@ -133,6 +137,13 @@ struct HabitEditorView: View {
                         Text("None").tag(HabitGroup?.none)
                         ForEach(groups) { group in
                             Text(group.name).tag(HabitGroup?.some(group))
+                        }
+                    }
+                    Picker("Area", selection: $draft.area) {
+                        Text(draft.group.map { "Same as Group (\($0.area.name))" } ?? "Personal (Default)")
+                            .tag(HabitArea?.none)
+                        ForEach(HabitArea.allCases) { area in
+                            Text(area.name).tag(HabitArea?.some(area))
                         }
                     }
                 }

@@ -24,9 +24,12 @@ enum PreviewData {
 
         let morning = HabitGroup(name: "Morning", symbol: "sunrise.fill", colorToken: "orange", sortOrder: 0)
         let health = HabitGroup(name: "Health", symbol: "heart.fill", colorToken: "pink", sortOrder: 1)
+        let office = HabitGroup(name: "Office", symbol: "briefcase.fill", colorToken: "indigo", sortOrder: 2)
+        office.area = .work
         HabitSeeder.ensureDefaultDrinks(in: context)
         context.insert(morning)
         context.insert(health)
+        context.insert(office)
 
         func habit(_ name: String, _ symbol: String, _ tint: String, kind: HabitKind = .check,
                    group: HabitGroup?, order: Int, startDaysAgo: Int = 90) -> Habit {
@@ -81,6 +84,9 @@ enum PreviewData {
             entry.habit = move
         }
 
+        let plan = habit("Plan the day", "list.bullet.clipboard", "indigo", group: office, order: 0, startDaysAgo: 45)
+        log(plan, daysAgo: (1...45).filter { $0 % 7 != 0 && $0 % 5 != 3 })
+
         let floss = habit("Floss", "sparkles", "teal", group: nil, order: 0, startDaysAgo: 30)
         floss.schedule = .weekdays([.monday, .wednesday, .friday])
         log(floss, daysAgo: (1...30).filter { $0 % 2 == 0 })
@@ -90,7 +96,7 @@ enum PreviewData {
 }
 
 #if DEBUG
-/// The preview sample data, for the app's `-UITesting` launch mode: two groups,
+/// The preview sample data, for the app's `-UITesting` launch mode: three groups,
 /// check habits, a Water drink habit, a ring habit and about 90 days of history.
 @MainActor
 public enum SampleData {

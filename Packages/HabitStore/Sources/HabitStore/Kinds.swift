@@ -17,6 +17,21 @@ public enum ScheduleKind: String, CaseIterable, Codable, Sendable {
     case timesPerWeek
 }
 
+/// Whether a habit belongs to work or the rest of life. Today can show one area at a time.
+public enum HabitArea: String, CaseIterable, Codable, Sendable, Identifiable {
+    case work
+    case personal
+
+    public var id: String { rawValue }
+
+    public var name: String {
+        switch self {
+        case .work: return "Work"
+        case .personal: return "Personal"
+        }
+    }
+}
+
 public enum EntrySource: String, Codable, Sendable {
     case manual
     case health
@@ -27,6 +42,8 @@ public enum SettingsKeys {
     public static let dayStartHour = "settings.dayStartHour"
     public static let firstWeekday = "settings.firstWeekday"
     public static let hideUnscheduled = "settings.hideUnscheduled"
+    /// Which area Today shows: "all", "work" or "personal". Each device keeps its own.
+    public static let todayArea = "today.area"
 }
 
 extension Weekday {

@@ -11,12 +11,14 @@ struct GroupEditorView: View {
     @State private var name: String
     @State private var symbol: String
     @State private var tint: HabitTint
+    @State private var area: HabitArea
 
     init(group: HabitGroup?) {
         self.group = group
         _name = State(initialValue: group?.name ?? "")
         _symbol = State(initialValue: group?.symbol ?? "folder")
         _tint = State(initialValue: HabitTint(token: group?.colorToken ?? "blue"))
+        _area = State(initialValue: group?.area ?? .personal)
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -31,6 +33,18 @@ struct GroupEditorView: View {
                 Section("Icon") {
                     SymbolGrid(symbols: HabitSymbols.groups, selection: $symbol, tint: tint.color)
                     TintGrid(selection: $tint)
+                }
+                Section {
+                    Picker("Area", selection: $area) {
+                        ForEach(HabitArea.allCases) { area in
+                            Text(area.name).tag(area)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Area")
+                } footer: {
+                    Text("Habits in this group show under \(area.name) on Today, unless a habit picks its own area.")
                 }
             }
             .navigationTitle(group == nil ? "New Group" : "Edit Group")
@@ -59,6 +73,7 @@ struct GroupEditorView: View {
         target.name = trimmedName
         target.symbol = symbol
         target.colorToken = tint.rawValue
+        target.area = area
         actions.commit()
         dismiss()
     }

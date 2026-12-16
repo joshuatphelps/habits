@@ -7,7 +7,10 @@ import XCTest
 ///
 /// - Morning: Meditate (not done today), Read 20 minutes
 /// - Health: Water (a drink habit, 24 of 64 oz today), Lift, Close rings
+/// - Office (area Work): Plan the day (not done today)
 /// - Other: Floss
+///
+/// Every group but Office is in the Personal area.
 @MainActor
 final class HabitsMacUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -129,18 +132,76 @@ final class HabitsMacUITests: XCTestCase {
         launch(["-UITestingMenuBarChecklist"])
         let check = app.buttons["Complete Meditate"]
         XCTAssertTrue(check.waitForExistence(timeout: 15), "The checklist didn't appear")
-        let score = element(startingWith: "1 of 5 done")
+        let score = element(startingWith: "1 of 6 done")
         let before = text(of: score)
 
         check.click()
 
         XCTAssertTrue(waitForValue("Done", of: check))
-        let after = element(startingWith: "2 of 5 done")
+        let after = element(startingWith: "2 of 6 done")
         XCTAssertNotEqual(text(of: after), before, "The score didn't change")
         XCTAssertTrue(app.staticTexts["Completed Meditate"].exists || app.buttons["Undo"].exists, "No undo after checking off")
     }
 
+    /// The menu on Today's title shows only Work or only Personal habits,
+    /// and All Habits brings everything back.
+    func testFilteringTodayByArea() {
+        launchToday()
+        chooseArea("Work", from: "Today")
+        XCTAssertTrue(waitFor(app.windows.firstMatch, title: "Work"), "The title didn't change to Work")
+        XCTAssertTrue(app.buttons["Complete Plan the day"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Complete Meditate"].exists, "A personal habit showed under Work")
+
+        chooseArea("Personal", from: "Work")
+        XCTAssertTrue(waitFor(app.windows.firstMatch, title: "Personal"), "The title didn't change to Personal")
+        XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Complete Plan the day"].exists, "A work habit showed under Personal")
+
+        chooseArea("All Habits", from: "Personal")
+        XCTAssertTrue(waitFor(app.windows.firstMatch, title: "Today"), "The title didn't go back to Today")
+        XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5))
+    }
+
+    /// Setting a group's area in Edit Group moves its habits to that area.
+    func testSettingGroupAreaInEditor() {
+        launchToday()
+        app.buttons["Edit"].firstMatch.click()
+        let editGroup = app.buttons["Edit Group"].firstMatch // Morning, the first group
+        XCTAssertTrue(editGroup.waitForExistence(timeout: 5))
+        editGroup.click()
+        let save = app.buttons["Save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Edit Group didn't open")
+
+        let work = app.radioButtons["Work"]
+        (work.exists ? work : app.buttons["Work"].firstMatch).click()
+        save.click()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5))
+        app.buttons["Done"].firstMatch.click()
+
+        chooseArea("Work", from: "Today")
+        XCTAssertTrue(app.buttons["Complete Meditate"].waitForExistence(timeout: 5), "Morning's habits didn't move to Work")
+        XCTAssertTrue(app.buttons["Complete Plan the day"].exists)
+    }
+
     // MARK: Helpers
+
+    /// Opens the menu on the window's title, which reads `title`, and picks `area`.
+    private func chooseArea(_ area: String, from title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch
+        let titleMenu = window.descendants(matching: .any)
+            .matching(NSPredicate(format: "elementType IN %@ AND (label == %@ OR value == %@ OR title == %@)",
+                                  [XCUIElement.ElementType.popUpButton.rawValue,
+                                   XCUIElement.ElementType.menuButton.rawValue,
+                                   XCUIElement.ElementType.button.rawValue,
+                                   XCUIElement.ElementType.staticText.rawValue],
+                                  title, title, title))
+            .firstMatch
+        XCTAssertTrue(titleMenu.waitForExistence(timeout: 5), "No \(title) title menu", file: file, line: line)
+        titleMenu.click()
+        let item = app.menuItems[area].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "No \(area) in the title menu", file: file, line: line)
+        item.click()
+    }
 
     /// The first element whose text starts with `prefix` and contains `text`,
     /// such as a row's title (VoiceOver reads the title, streak and subtitle

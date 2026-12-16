@@ -4,7 +4,25 @@ import SwiftData
 
 // Typed views over the raw stored fields, and the bridge to HabitCore.
 
+extension HabitGroup {
+    public var area: HabitArea {
+        get { HabitArea(rawValue: areaRaw) ?? .personal }
+        set { areaRaw = newValue.rawValue }
+    }
+}
+
 extension Habit {
+    /// The habit's own area, or nil to follow its group.
+    public var areaOverride: HabitArea? {
+        get { areaRaw.flatMap(HabitArea.init(rawValue:)) }
+        set { areaRaw = newValue?.rawValue }
+    }
+
+    /// The area the habit shows in: its own, else its group's. Ungrouped habits are personal.
+    public var area: HabitArea {
+        areaOverride ?? group?.area ?? .personal
+    }
+
     public var kind: HabitKind {
         get { HabitKind(rawValue: kindRaw) ?? .check }
         set { kindRaw = newValue.rawValue }
