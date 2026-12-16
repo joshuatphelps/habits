@@ -158,8 +158,11 @@ final class HabitsUITests: XCTestCase {
     private func chooseArea(_ area: String, from title: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "No \(title) title", file: file, line: line)
-        let menu = bar.buttons[title]
-        (menu.exists ? menu : bar.staticTexts[title]).tap()
+        // The title is a button only when its menu can open. Its label is the
+        // title, sometimes followed by ", Actions Menu".
+        let menu = bar.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ",")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "The \(title) title has no menu", file: file, line: line)
+        menu.tap()
         let item = app.buttons[area].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5), "No \(area) in the title menu", file: file, line: line)
         item.tap()

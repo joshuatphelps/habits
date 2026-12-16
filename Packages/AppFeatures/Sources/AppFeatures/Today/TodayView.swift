@@ -66,13 +66,7 @@ public struct TodayView: View {
                 }
             }
             .navigationTitle(areaFilter.title)
-            .toolbarTitleMenu {
-                Picker("Show", selection: $areaFilter.animation()) {
-                    ForEach(AreaFilter.allCases) { filter in
-                        Label(filter.name, systemImage: filter.symbol).tag(filter)
-                    }
-                }
-            }
+            .toolbarTitleMenu { areaPicker } // Never shows on the Mac; see `toolbar`
             .navigationDestination(for: Habit.self) { habit in
                 HabitDetailView(habit: habit, day: day)
             }
@@ -346,6 +340,14 @@ public struct TodayView: View {
                 Button("Edit") { setEditing(true) }
             }
         }
+        #if os(macOS)
+        // A Mac window with toolbar tabs shows no title, so `toolbarTitleMenu`
+        // has nowhere to appear. This menu takes its place.
+        ToolbarItem(placement: .navigation) {
+            Menu(areaFilter.title) { areaPicker }
+                .accessibilityHint("Shows all habits, or only Work or Personal ones")
+        }
+        #endif
         ToolbarItem(placement: .trailingBar) {
             Menu {
                 Button("New Habit", systemImage: "plus") { sheet = .newHabit }
@@ -357,6 +359,15 @@ public struct TodayView: View {
                 Label("Add", systemImage: "plus")
             }
         }
+    }
+
+    private var areaPicker: some View {
+        Picker("Show", selection: $areaFilter.animation()) {
+            ForEach(AreaFilter.allCases) { filter in
+                Label(filter.name, systemImage: filter.symbol).tag(filter)
+            }
+        }
+        .pickerStyle(.inline)
     }
 
     @ViewBuilder
